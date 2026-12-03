@@ -1,0 +1,11 @@
+<div style="font-family: Arial, Helvetica, sans-serif; max-width: 420px; margin: 0 auto; color: #171717;">
+  <h2 style="margin-bottom: 4px;">OHI Electric</h2>
+  <p>Your sign-in code is:</p>
+  <p style="font-size: 32px; font-weight: bold; letter-spacing: 6px; margin: 12px 0;">{{ .Token }}</p>
+  <p>Type this code into the sign-in screen. It expires in 15 minutes.</p>
+  <p>
+    Or, on this device,
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">tap here to sign in</a>.
+  </p>
+  <p style="color: #737373; font-size: 12px;">If you didn't try to sign in, you can ignore this email.</p>
+</div>

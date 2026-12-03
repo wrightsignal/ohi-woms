@@ -1,0 +1,2 @@
+-- Local development seed data. Runs after migrations on `supabase db reset`.
+-- Users are created with `npm run create-admin` (it needs the Auth admin API, not SQL).
