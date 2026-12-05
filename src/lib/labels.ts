@@ -34,6 +34,7 @@ export type CompletionStatus = Enums["completion_status"];
 export type QuoteStatus = Enums["quote_status"];
 export type InvoicingStatus = Enums["invoicing_status"];
 export type OpportunityStatus = Enums["opportunity_status"];
+export type QuoteState = Enums["quote_state"];
 
 /** Label + badge color. Colors follow the dashboard screenshot in the requirements doc. */
 export type StatusStyle = { label: string; className: string };
@@ -65,6 +66,15 @@ export const INVOICING_STATUS: Record<InvoicingStatus, StatusStyle> = {
   ready_to_invoice: { label: "Ready to Invoice", className: amber },
   partially_invoiced: { label: "Partially Invoiced", className: blue },
   fully_invoiced: { label: "Fully Invoiced", className: green },
+};
+
+/** A single quote's own status (the job's Quote column is QUOTE_STATUS above). */
+export const QUOTE_STATE: Record<QuoteState, StatusStyle> = {
+  draft: { label: "Draft", className: brown },
+  sent: { label: "Sent", className: blue },
+  approved: { label: "Approved", className: green },
+  rejected: { label: "Declined", className: red },
+  revised: { label: "Revised", className: gray },
 };
 
 export const OPPORTUNITY_STATUS: Record<OpportunityStatus, StatusStyle> = {

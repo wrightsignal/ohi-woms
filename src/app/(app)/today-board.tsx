@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Flag } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatTime, ohiLocalToIso, ohiToday } from "@/lib/format";
+import { formatDate, formatTime, ohiLocalToIso, ohiToday } from "@/lib/format";
+import { formatMoney } from "@/lib/rules/money";
 import type { JobRow } from "@/lib/jobs-view";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,7 +63,7 @@ export async function TodayBoard() {
   const end = new Date(new Date(start).getTime() + 86_400_000).toISOString();
   const cols = "id, job_number, site_label, issue_description, flag_reason, lead_tech_name";
 
-  const [visits, flagged, ready, quote, unassigned] = await Promise.all([
+  const [visits, flagged, ready, quote, unassigned, sentQuotes] = await Promise.all([
     supabase
       .from("visits")
       .select("id, starts_at, ends_at, lead:profiles!visits_lead_tech_id_fkey(full_name), service_call_id")
@@ -78,6 +79,12 @@ export async function TodayBoard() {
       .is("lead_tech_id", null)
       .neq("completion_status", "complete")
       .order("job_seq")
+      .limit(LIMIT),
+    supabase
+      .from("quotes")
+      .select("id, quote_number, subtotal_cents, sent_at, service_call:service_calls(issue_description)", { count: "exact" })
+      .eq("status", "sent")
+      .order("sent_at")
       .limit(LIMIT),
   ]);
 
@@ -137,6 +144,18 @@ export async function TodayBoard() {
       <BoardCard title="Ready to invoice" count={ready.count ?? 0} href="/jobs?view=ready" empty="Nothing waiting to bill.">
         {rows(ready).map((j) => (
           <JobLine key={j.id} job={j} />
+        ))}
+      </BoardCard>
+
+      <BoardCard title="Quotes awaiting an answer" count={sentQuotes.count ?? 0} empty="No quotes out with customers.">
+        {(sentQuotes.data ?? []).map((q) => (
+          <Link key={q.id} href={`/quotes/${q.id}`} className="flex items-baseline gap-2 py-1.5 text-sm hover:bg-accent/50">
+            <span className="w-24 shrink-0 font-medium">{q.quote_number}</span>
+            <span className="min-w-0 flex-1 truncate">{q.service_call?.issue_description}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {formatMoney(q.subtotal_cents)} · sent {formatDate(q.sent_at)}
+            </span>
+          </Link>
         ))}
       </BoardCard>
     </div>

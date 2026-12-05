@@ -42,4 +42,5 @@ Open http://localhost:3000 and sign in with that email. Local emails (sign-in co
 - **Business rules** (change-order totals, % complete, over/under billing, invoicing status) are plain tested functions in `src/lib/rules/`.
 - **Migrations** in `supabase/migrations/`, access-rule tests in `supabase/tests/`.
 - **Field uploads:** daily logs and photos go into an on-phone queue (`src/lib/upload-queue/`) and upload when there's signal. Ids are made on the phone so retries never duplicate.
-- **Email:** `src/lib/email.ts` sends via Resend in production (`RESEND_API_KEY`, `EMAIL_FROM`) and to Mailpit locally (`MAILPIT_URL`).
+- **Email:** `src/lib/email.ts` sends via Resend in production (`RESEND_API_KEY`, `EMAIL_FROM`) and to Mailpit locally (`MAILPIT_URL`). Supports PDF attachments.
+- **Quotes** (`quotes`, `quote_lines`, `quote_sends`) are office-only tables; field users have no access. Quotes are saved through the `save_quote` / `revise_quote` database functions so a quote and its lines always save together. PDFs come from a small built-in writer in `src/lib/pdf/` (no PDF library). OHI's details on the PDF are in `src/lib/company.ts`.
