@@ -5,6 +5,7 @@ import {
   HardHat,
   Home,
   Inbox,
+  Link2,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: everyone },
   { href: "/customers", label: "Customers", icon: Building2, roles: staff },
   { href: "/admin/users", label: "Users", icon: Users, roles: ["admin"] },
+  { href: "/admin/quickbooks", label: "QuickBooks", icon: Link2, roles: ["admin"] },
 ];
 
 export function navItemsFor(role: AppRole): NavItem[] {

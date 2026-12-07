@@ -14,7 +14,7 @@
   - Email: Resend in production (needs the OHI sending domain); local development uses Supabase's Mailpit inbox.
 - **Phase 2 — Quotes & QBO invoicing:** split into slices because there's no QBO sandbox yet.
   - **2a Quotes** (built, needs local verification; see below): quote builder on a service call, PDF, optional email, approve/decline, revise.
-  - **2b QBO connect** (needs sandbox): Intuit OAuth (Admin), encrypted tokens + refresh, link/create QBO Customers.
+  - **2b QBO connect:** the OAuth connection is built (Admin › QuickBooks: connect, test, reconnect, disconnect; tokens encrypted in `qbo_connection`; auto-refresh). Scopes are accounting + openid email; no Payments scope. Still to do: link/create QBO Customers.
   - **2c Invoices** (needs sandbox): invoice builder prefilled from the approved quote, push to QBO, send via QBO or PDF email.
   - **2d Payments** (needs sandbox): webhooks + nightly CDC, balances, Outstanding (staff-only view), automatic Invoicing Status.
 - **Decided while building 2a:**

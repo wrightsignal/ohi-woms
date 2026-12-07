@@ -46,6 +46,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           content_type?: string | null
           created_at?: string
@@ -112,6 +113,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -166,6 +168,7 @@ export type Database = {
           qbo_customer_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_address?: string | null
           created_at?: string
@@ -206,6 +209,7 @@ export type Database = {
           notified_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           daily_log_id: string
           notified_at?: string | null
@@ -243,6 +247,7 @@ export type Database = {
           service_call_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string
           body?: string
@@ -306,6 +311,7 @@ export type Database = {
           status: Database["public"]["Enums"]["opportunity_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_name?: string | null
@@ -396,6 +402,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -420,6 +427,66 @@ export type Database = {
         }
         Relationships: []
       }
+      qbo_connection: {
+        Row: {
+          access_expires_at: string
+          access_token_enc: string
+          company_name: string | null
+          connected_at: string
+          connected_by: string | null
+          connected_by_intuit_email: string | null
+          environment: string
+          id: boolean
+          last_error: string | null
+          last_refreshed_at: string | null
+          realm_id: string
+          refresh_expires_at: string | null
+          refresh_token_enc: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_expires_at: string
+          access_token_enc: string
+          company_name?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          connected_by_intuit_email?: string | null
+          environment: string
+          id?: boolean
+          last_error?: string | null
+          last_refreshed_at?: string | null
+          realm_id: string
+          refresh_expires_at?: string | null
+          refresh_token_enc: string
+          updated_at?: string
+        }
+        Update: {
+          access_expires_at?: string
+          access_token_enc?: string
+          company_name?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          connected_by_intuit_email?: string | null
+          environment?: string
+          id?: boolean
+          last_error?: string | null
+          last_refreshed_at?: string | null
+          realm_id?: string
+          refresh_expires_at?: string | null
+          refresh_token_enc?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_connection_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quote_lines: {
         Row: {
           amount_cents: number | null
@@ -431,6 +498,7 @@ export type Database = {
           quote_id: string
           rate_cents: number
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: never
           created_at?: string
@@ -465,15 +533,16 @@ export type Database = {
         Row: {
           id: string
           quote_id: string
-          recipients: Json
+          recipients: NonNullable<Json>
           sent_at: string
           sent_by: string
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           quote_id: string
-          recipients: Json
+          recipients: NonNullable<Json>
           sent_at?: string
           sent_by?: string
           subject?: string | null
@@ -481,7 +550,7 @@ export type Database = {
         Update: {
           id?: string
           quote_id?: string
-          recipients?: Json
+          recipients?: NonNullable<Json>
           sent_at?: string
           sent_by?: string
           subject?: string | null
@@ -521,6 +590,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           created_at?: string
@@ -588,7 +658,7 @@ export type Database = {
       }
       saved_views: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           id: string
           name: string
@@ -597,8 +667,9 @@ export type Database = {
           shared: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          config: Json
+          config: NonNullable<Json>
           created_at?: string
           id?: string
           name: string
@@ -608,7 +679,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           id?: string
           name?: string
@@ -651,6 +722,7 @@ export type Database = {
           site_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completion_status?: Database["public"]["Enums"]["completion_status"]
           created_at?: string
@@ -749,6 +821,7 @@ export type Database = {
           updated_at: string
           zip: string | null
         }
+        ComputedFields: never
         Insert: {
           address_line1: string
           address_line2?: string | null
@@ -790,6 +863,7 @@ export type Database = {
           user_id: string
           visit_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
           visit_id: string
@@ -827,6 +901,7 @@ export type Database = {
           starts_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -884,32 +959,29 @@ export type Database = {
     Views: {
       service_call_list: {
         Row: {
-          address_line1: string | null
-          city: string | null
-          completion_status:
-            | Database["public"]["Enums"]["completion_status"]
-            | null
-          created_at: string | null
-          customer_id: string | null
-          customer_name: string | null
+          address_line1: string
+          city: string
+          completion_status: Database["public"]["Enums"]["completion_status"]
+          created_at: string
+          customer_id: string
+          customer_name: string
           flag_reason: string | null
-          flagged: boolean | null
-          id: string | null
-          invoicing_status:
-            | Database["public"]["Enums"]["invoicing_status"]
-            | null
-          issue_description: string | null
-          job_number: string | null
-          job_seq: number | null
-          job_year: number | null
+          flagged: boolean
+          id: string
+          invoicing_status: Database["public"]["Enums"]["invoicing_status"]
+          issue_description: string
+          job_number: string
+          job_seq: number
+          job_year: number
           lead_tech_id: string | null
           lead_tech_name: string | null
-          quote_status: Database["public"]["Enums"]["quote_status"] | null
+          quote_status: Database["public"]["Enums"]["quote_status"]
           scheduled_at: string | null
-          site_id: string | null
+          site_id: string
           site_label: string | null
           visit_count: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "service_calls_customer_id_fkey"
@@ -958,12 +1030,9 @@ export type Database = {
         | "partially_invoiced"
         | "fully_invoiced"
       opportunity_status: "new" | "quoted" | "approved" | "lost"
-      quote_status:
-        | "no_quote"
-        | "quote_needed"
-        | "quote_in_draft"
-        | "quote_approved"
       quote_state: "draft" | "sent" | "approved" | "rejected" | "revised"
+      quote_status:
+        "no_quote" | "quote_needed" | "quote_in_draft" | "quote_approved"
       user_position: "owner" | "office" | "foreman" | "technician"
     }
     CompositeTypes: {
@@ -980,12 +1049,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1007,13 +1076,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1032,13 +1100,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1057,13 +1124,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1076,11 +1142,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1104,15 +1170,14 @@ export const Constants = {
         "fully_invoiced",
       ],
       opportunity_status: ["new", "quoted", "approved", "lost"],
+      quote_state: ["draft", "sent", "approved", "rejected", "revised"],
       quote_status: [
         "no_quote",
         "quote_needed",
         "quote_in_draft",
         "quote_approved",
       ],
-      quote_state: ["draft", "sent", "approved", "rejected", "revised"],
       user_position: ["owner", "office", "foreman", "technician"],
     },
   },
 } as const
-

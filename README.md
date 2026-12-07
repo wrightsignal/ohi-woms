@@ -22,6 +22,18 @@ npm run dev
 
 Open http://localhost:3000 and sign in with that email. Local emails (sign-in codes, @mention notices) don't really send: read them in Mailpit at http://127.0.0.1:54324.
 
+## QuickBooks sandbox (local)
+
+1. On developer.intuit.com, open your app → **Keys & credentials** (Development) and add the redirect URI `http://localhost:3000/api/qbo/callback`.
+2. In `.env.local`, set `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_ENVIRONMENT=sandbox`, and `QBO_TOKEN_KEY`. Make the key with:
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
+3. `npm run dev`, sign in as an admin, open **QuickBooks** in the menu, click **Connect QuickBooks**, and pick your sandbox company.
+4. Back on that page, **Test connection** reads the company name from QuickBooks, renewing the access token first if it's about to expire.
+
+How it works: `/api/qbo/connect` sends the admin to Intuit with a random `state` (kept in a short-lived httpOnly cookie). `/api/qbo/callback` checks the state, trades the code for tokens, and saves them **encrypted** (AES-256-GCM) in `qbo_connection`. `withQbo()` in `src/lib/qbo/connection.ts` refreshes the access token 5 minutes before it expires, retries once on a 401, and always stores the newest refresh token. If QuickBooks refuses the tokens (`invalid_grant`), the page asks an admin to reconnect.
+
 ## Scripts
 
 | Script | What it does |

@@ -137,7 +137,7 @@ export default async function QuotePage({ params }: PageProps<"/quotes/[id]">) {
               <QuoteStatusButton
                 id={quote.id}
                 status="rejected"
-                label="Declined"
+                label="Decline"
                 confirm="Mark this quote declined by the customer?"
               />
             )}
