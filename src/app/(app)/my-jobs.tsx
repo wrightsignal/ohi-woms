@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { MapPin, Phone } from "lucide-react";
+import { HardHat, MapPin, Phone, TriangleAlert } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import type { CurrentUser } from "@/lib/auth";
 import { formatAddress, formatDayLong, formatTime, ohiLocalToIso, ohiToday, telHref, toOhiDateString } from "@/lib/format";
-import { COMPLETION_STATUS, type CompletionStatus } from "@/lib/labels";
+import { COMPLETION_STATUS, PROJECT_STATUS, type CompletionStatus } from "@/lib/labels";
+import { projectProgress } from "@/lib/rules/project-progress";
 import { createClient } from "@/lib/supabase/server";
 
 const UPCOMING_DAYS = 14;
@@ -52,7 +53,7 @@ function JobCard({ job, when }: { job: JobSummary; when?: string }) {
   );
 }
 
-/** Field home: today's visits, what's coming up, and other open jobs. */
+/** Field home: today's visits, what's coming up, their projects, and other open jobs. */
 export async function MyJobs({ user }: { user: CurrentUser }) {
   const supabase = await createClient();
   const today = ohiToday();
@@ -62,7 +63,7 @@ export async function MyJobs({ user }: { user: CurrentUser }) {
   const jobSelect =
     "id, job_number, issue_description, completion_status, onsite_contact_name, onsite_contact_phone, site:sites(name, address_line1, address_line2, city, state, zip)";
 
-  const [{ data: visits }, { data: openJobs }] = await Promise.all([
+  const [{ data: visits }, { data: openJobs }, { data: projects }] = await Promise.all([
     supabase
       .from("visits")
       .select(`id, starts_at, ends_at, lead_tech_id, visit_helpers(user_id), service_call:service_calls(${jobSelect})`)
@@ -75,6 +76,15 @@ export async function MyJobs({ user }: { user: CurrentUser }) {
       .neq("completion_status", "complete")
       .order("job_year", { ascending: false })
       .order("job_seq", { ascending: false }),
+    // RLS limits field users to projects they're foreman or crew on.
+    supabase
+      .from("projects")
+      .select(
+        "id, project_number, name, status, site:sites(name, address_line1, address_line2, city, state, zip), stages(status, percent_complete, finish_date)",
+      )
+      .neq("status", "complete")
+      .order("project_year", { ascending: false })
+      .order("project_seq", { ascending: false }),
   ]);
 
   const toSummary = (j: NonNullable<typeof openJobs>[number]): JobSummary | null =>
@@ -124,6 +134,49 @@ export async function MyJobs({ user }: { user: CurrentUser }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {upcoming.map((v) => visitCard(v, `${formatDayLong(v.starts_at)} ${formatTime(v.starts_at)}`))}
+          </CardContent>
+        </Card>
+      )}
+
+      {(projects ?? []).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>My projects</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {(projects ?? []).map((p) => {
+              const progress = projectProgress(
+                p.stages.map((s) => ({ status: s.status, percentComplete: s.percent_complete, finishDate: s.finish_date })),
+                today,
+              );
+              return (
+                <Link key={p.id} href={`/projects/${p.id}`} className="flex flex-col gap-1 rounded-lg border p-3 active:bg-accent">
+                  <div className="flex items-center gap-2 text-sm">
+                    <HardHat className="size-4" />
+                    <span className="whitespace-nowrap text-muted-foreground">{p.project_number}</span>
+                    {progress.lateStages > 0 && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-600">
+                        <TriangleAlert className="size-3.5" /> {progress.lateStages} late
+                      </span>
+                    )}
+                    <StatusBadge status={PROJECT_STATUS[p.status]} className="ml-auto" />
+                  </div>
+                  <p className="font-medium">{p.name}</p>
+                  {p.site && (
+                    <p className="flex items-start gap-1 text-sm text-muted-foreground">
+                      <MapPin className="mt-0.5 size-3.5 shrink-0" />
+                      <span>{formatAddress(p.site)}</span>
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full bg-blue-700" style={{ width: `${progress.percent}%` }} />
+                    </div>
+                    <span className="text-xs tabular-nums">{progress.percent}%</span>
+                  </div>
+                </Link>
+              );
+            })}
           </CardContent>
         </Card>
       )}

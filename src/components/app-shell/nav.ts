@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: Home, roles: everyone },
   { href: "/jobs", label: "Service Calls", icon: ClipboardList, roles: staff },
   { href: "/opportunities", label: "Opportunities", icon: Inbox, roles: staff },
-  { href: "/projects", label: "Projects", icon: HardHat, roles: staff },
+  { href: "/projects", label: "Projects", icon: HardHat, roles: everyone },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: everyone },
   { href: "/customers", label: "Customers", icon: Building2, roles: staff },
   { href: "/admin/users", label: "Users", icon: Users, roles: ["admin"] },

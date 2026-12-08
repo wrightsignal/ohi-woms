@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ohiToday } from "@/lib/format";
+import type { LogTarget } from "@/lib/log-target";
 import { mentionQueryAt } from "@/lib/mentions";
 import { enqueue } from "@/lib/upload-queue/queue";
 import { prepareFile } from "@/lib/upload-queue/files";
@@ -119,7 +120,7 @@ function AttachButtons({ onFiles }: { onFiles: (files: FileList | null) => void 
   );
 }
 
-export function LogComposer({ serviceCallId, people }: { serviceCallId: string; people: Person[] }) {
+export function LogComposer({ target, people }: { target: LogTarget; people: Person[] }) {
   const [body, setBody] = useState("");
   const [cursor, setCursor] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -156,7 +157,7 @@ export function LogComposer({ serviceCallId, people }: { serviceCallId: string; 
       const files = await toQueuedFiles(picked);
       await enqueue({
         id: crypto.randomUUID(),
-        serviceCallId,
+        target,
         log: { body: body.trim(), logDate: ohiToday(), saved: false },
         files,
       });
@@ -215,15 +216,15 @@ export function LogComposer({ serviceCallId, people }: { serviceCallId: string; 
   );
 }
 
-/** Add photos or documents to the job without writing a log. */
-export function AddFiles({ serviceCallId }: { serviceCallId: string }) {
+/** Add photos or documents to the job or project without writing a log. */
+export function AddFiles({ target }: { target: LogTarget }) {
   const [busy, setBusy] = useState(false);
   const { picked, add, remove, clear } = useFilePicker();
 
   async function upload() {
     setBusy(true);
     try {
-      await enqueue({ id: crypto.randomUUID(), serviceCallId, log: null, files: await toQueuedFiles(picked) });
+      await enqueue({ id: crypto.randomUUID(), target, log: null, files: await toQueuedFiles(picked) });
       clear();
     } catch {
       toast.error("Couldn't add those files. Try again.");

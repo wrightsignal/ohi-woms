@@ -45,6 +45,8 @@ export type Opportunity = {
   status: OpportunityStatus;
   converted_service_call_id: string | null;
   converted_job_number: string | null;
+  converted_project_id: string | null;
+  converted_project_number: string | null;
 };
 
 type CustomerChoice = { id: string; name: string };
@@ -265,6 +267,10 @@ export function OpportunityList({
                   {o.converted_service_call_id ? (
                     <Link href={`/jobs/${o.converted_service_call_id}`} className={buttonVariants({ variant: "link", size: "sm" })}>
                       Job {o.converted_job_number}
+                    </Link>
+                  ) : o.converted_project_id ? (
+                    <Link href={`/projects/${o.converted_project_id}`} className={buttonVariants({ variant: "link", size: "sm" })}>
+                      Project {o.converted_project_number}
                     </Link>
                   ) : (
                     o.status !== "lost" && (

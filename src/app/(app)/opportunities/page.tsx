@@ -18,7 +18,8 @@ export default async function OpportunitiesPage() {
       .select(
         `id, customer_id, customer_name, contact_name, contact_phone, contact_email, job_address,
          description, estimated_value_cents, lead_source, received_on, status,
-         converted_service_call_id, service_calls!opportunities_converted_service_call_id_fkey(job_number)`,
+         converted_service_call_id, service_calls!opportunities_converted_service_call_id_fkey(job_number),
+         converted_project_id, projects!opportunities_converted_project_id_fkey(project_number)`,
       )
       .order("received_on", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -26,9 +27,10 @@ export default async function OpportunitiesPage() {
   ]);
   if (error) throw new Error("Couldn't load opportunities.");
 
-  const opportunities = data.map(({ service_calls, ...o }) => ({
+  const opportunities = data.map(({ service_calls, projects, ...o }) => ({
     ...o,
     converted_job_number: service_calls?.job_number ?? null,
+    converted_project_number: projects?.project_number ?? null,
   }));
 
   return (

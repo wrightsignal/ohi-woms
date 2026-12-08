@@ -8,17 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FormError, SubmitButton } from "@/components/forms/form-kit";
 import type { ActionState } from "@/lib/forms";
 import type { CustomerOption, PersonOption } from "@/lib/lookups";
-import { SiteFieldset } from "../customers/customer-forms";
 import { createServiceCall } from "./actions";
+import { CustomerSiteFields, type CustomerSiteDefaults } from "./customer-site-fields";
 import { VisitFields } from "./visit-fields";
 
-export type NewJobDefaults = {
-  customerId?: string;
-  siteId?: string;
-  newCustomerName?: string;
-  newCustomerPhone?: string;
-  newCustomerEmail?: string;
-  newSiteAddress?: string;
+export type NewJobDefaults = CustomerSiteDefaults & {
   issueDescription?: string;
   details?: string;
   onsiteName?: string;
@@ -26,40 +20,6 @@ export type NewJobDefaults = {
   onsiteEmail?: string;
   opportunityId?: string;
 };
-
-function Toggle({
-  name,
-  value,
-  onChange,
-  options,
-}: {
-  name: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string; disabled?: boolean }[];
-}) {
-  return (
-    <div className="inline-flex rounded-lg border p-0.5 text-sm">
-      {options.map((o) => (
-        <label
-          key={o.value}
-          className={`cursor-pointer rounded-md px-3 py-1 ${value === o.value ? "bg-primary text-primary-foreground" : ""} ${o.disabled ? "pointer-events-none opacity-40" : ""}`}
-        >
-          <input
-            type="radio"
-            name={name}
-            value={o.value}
-            checked={value === o.value}
-            onChange={() => onChange(o.value)}
-            disabled={o.disabled}
-            className="sr-only"
-          />
-          {o.label}
-        </label>
-      ))}
-    </div>
-  );
-}
 
 export function NewJobForm({
   customers,
@@ -71,19 +31,6 @@ export function NewJobForm({
   defaults?: NewJobDefaults;
 }) {
   const [state, formAction, pending] = useActionState(createServiceCall, {} as ActionState);
-
-  const startExisting = Boolean(defaults.customerId) || !defaults.newCustomerName;
-  const [customerMode, setCustomerMode] = useState<"existing" | "new">(startExisting ? "existing" : "new");
-  const [customerId, setCustomerId] = useState(defaults.customerId ?? "");
-  const customer = customers.find((c) => c.id === customerId);
-  const sites = customerMode === "existing" ? (customer?.sites ?? []) : [];
-
-  const [siteChoice, setSiteChoice] = useState<"existing" | "new" | null>(null);
-  const [siteId, setSiteId] = useState(defaults.siteId ?? "");
-  // With no saved sites there's nothing to pick, so it's a new site.
-  const siteMode = sites.length === 0 ? "new" : (siteChoice ?? "existing");
-  const selectedSiteId = sites.some((s) => s.id === siteId) ? siteId : (sites[0]?.id ?? "");
-
   const [leadTechId, setLeadTechId] = useState("");
   const [scheduleNow, setScheduleNow] = useState(false);
 
@@ -95,81 +42,8 @@ export function NewJobForm({
         <CardHeader>
           <CardTitle>Customer & site</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Toggle
-            name="customer_mode"
-            value={customerMode}
-            onChange={(v) => setCustomerMode(v as "existing" | "new")}
-            options={[
-              { value: "existing", label: "Existing customer" },
-              { value: "new", label: "New customer" },
-            ]}
-          />
-
-          {customerMode === "existing" ? (
-            <Field label="Customer" htmlFor="customer_id">
-              <NativeSelect
-                id="customer_id"
-                name="customer_id"
-                value={customerId}
-                onChange={(e) => {
-                  setCustomerId(e.target.value);
-                  setSiteChoice(null);
-                  setSiteId("");
-                }}
-                required
-              >
-                <option value="">Pick a customer</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Customer name" htmlFor="new_customer_name">
-                <Input id="new_customer_name" name="new_customer_name" defaultValue={defaults.newCustomerName} required />
-              </Field>
-              <Field label="Phone" htmlFor="new_customer_phone">
-                <Input id="new_customer_phone" name="new_customer_phone" type="tel" defaultValue={defaults.newCustomerPhone} />
-              </Field>
-              <Field label="Email" htmlFor="new_customer_email">
-                <Input id="new_customer_email" name="new_customer_email" type="email" defaultValue={defaults.newCustomerEmail} />
-              </Field>
-            </div>
-          )}
-
-          {(customerMode === "new" || customerId) && (
-            <>
-              <input type="hidden" name="site_mode" value={siteMode} />
-              {sites.length > 0 && (
-                <Toggle
-                  name="site_mode_toggle"
-                  value={siteMode}
-                  onChange={(v) => setSiteChoice(v as "existing" | "new")}
-                  options={[
-                    { value: "existing", label: "Saved site" },
-                    { value: "new", label: "New site" },
-                  ]}
-                />
-              )}
-              {siteMode === "existing" ? (
-                <Field label="Site" htmlFor="site_id">
-                  <NativeSelect id="site_id" name="site_id" value={selectedSiteId} onChange={(e) => setSiteId(e.target.value)}>
-                    {sites.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label === s.address ? s.address : `${s.label} · ${s.address}`}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Field>
-              ) : (
-                <SiteFieldset prefix="site_" site={{ address_line1: defaults.newSiteAddress }} />
-              )}
-            </>
-          )}
+        <CardContent>
+          <CustomerSiteFields customers={customers} defaults={defaults} />
         </CardContent>
       </Card>
 

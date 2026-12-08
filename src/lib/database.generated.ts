@@ -41,7 +41,8 @@ export type Database = {
           daily_log_id: string | null
           file_name: string
           id: string
-          service_call_id: string
+          project_id: string | null
+          service_call_id: string | null
           size_bytes: number | null
           storage_path: string
           uploaded_by: string
@@ -53,7 +54,8 @@ export type Database = {
           daily_log_id?: string | null
           file_name: string
           id?: string
-          service_call_id: string
+          project_id?: string | null
+          service_call_id?: string | null
           size_bytes?: number | null
           storage_path: string
           uploaded_by?: string
@@ -64,7 +66,8 @@ export type Database = {
           daily_log_id?: string | null
           file_name?: string
           id?: string
-          service_call_id?: string
+          project_id?: string | null
+          service_call_id?: string | null
           size_bytes?: number | null
           storage_path?: string
           uploaded_by?: string
@@ -75,6 +78,13 @@ export type Database = {
             columns: ["daily_log_id"]
             isOneToOne: false
             referencedRelation: "daily_logs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attachments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
@@ -244,7 +254,8 @@ export type Database = {
           created_at: string
           id: string
           log_date: string
-          service_call_id: string
+          project_id: string | null
+          service_call_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -254,7 +265,8 @@ export type Database = {
           created_at?: string
           id?: string
           log_date?: string
-          service_call_id: string
+          project_id?: string | null
+          service_call_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -263,7 +275,8 @@ export type Database = {
           created_at?: string
           id?: string
           log_date?: string
-          service_call_id?: string
+          project_id?: string | null
+          service_call_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -272,6 +285,13 @@ export type Database = {
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_logs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
@@ -290,12 +310,75 @@ export type Database = {
           },
         ]
       }
+      inspections: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          notes: string | null
+          project_id: string
+          result: Database["public"]["Enums"]["inspection_result"]
+          scheduled_at: string | null
+          stage_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          project_id: string
+          result?: Database["public"]["Enums"]["inspection_result"]
+          scheduled_at?: string | null
+          stage_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          project_id?: string
+          result?: Database["public"]["Enums"]["inspection_result"]
+          scheduled_at?: string | null
+          stage_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspections_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspections_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspections_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       opportunities: {
         Row: {
           contact_email: string | null
           contact_name: string | null
           contact_phone: string | null
           converted_at: string | null
+          converted_project_id: string | null
           converted_service_call_id: string | null
           created_at: string
           created_by: string | null
@@ -317,6 +400,7 @@ export type Database = {
           contact_name?: string | null
           contact_phone?: string | null
           converted_at?: string | null
+          converted_project_id?: string | null
           converted_service_call_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -337,6 +421,7 @@ export type Database = {
           contact_name?: string | null
           contact_phone?: string | null
           converted_at?: string | null
+          converted_project_id?: string | null
           converted_service_call_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -353,6 +438,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "opportunities_converted_project_id_fkey"
+            columns: ["converted_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "opportunities_converted_service_call_id_fkey"
             columns: ["converted_service_call_id"]
@@ -426,6 +518,181 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      project_contacts: {
+        Row: {
+          contact_id: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          project_id: string
+        }
+        Update: {
+          contact_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_contacts_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contacts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_crew: {
+        Row: {
+          project_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_crew_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_crew_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          end_date: string | null
+          foreman_id: string | null
+          id: string
+          job_type: string | null
+          name: string
+          notes: string | null
+          opportunity_id: string | null
+          permit_obtained: boolean
+          pm_id: string | null
+          project_number: string
+          project_seq: number
+          project_year: number
+          site_id: string
+          square_feet: number | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["project_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          end_date?: string | null
+          foreman_id?: string | null
+          id?: string
+          job_type?: string | null
+          name: string
+          notes?: string | null
+          opportunity_id?: string | null
+          permit_obtained?: boolean
+          pm_id?: string | null
+          project_number?: string
+          project_seq?: number
+          project_year?: number
+          site_id: string
+          square_feet?: number | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["project_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          end_date?: string | null
+          foreman_id?: string | null
+          id?: string
+          job_type?: string | null
+          name?: string
+          notes?: string | null
+          opportunity_id?: string | null
+          permit_obtained?: boolean
+          pm_id?: string | null
+          project_number?: string
+          project_seq?: number
+          project_year?: number
+          site_id?: string
+          square_feet?: number | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["project_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_foreman_id_fkey"
+            columns: ["foreman_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_pm_id_fkey"
+            columns: ["pm_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       qbo_connection: {
         Row: {
@@ -858,6 +1125,54 @@ export type Database = {
           },
         ]
       }
+      stages: {
+        Row: {
+          finish_date: string | null
+          id: string
+          name: string
+          notes: string | null
+          percent_complete: number | null
+          position: number
+          project_id: string
+          start_date: string | null
+          status: Database["public"]["Enums"]["stage_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          finish_date?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          percent_complete?: number | null
+          position: number
+          project_id: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["stage_status"]
+          updated_at?: string
+        }
+        Update: {
+          finish_date?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          percent_complete?: number | null
+          position?: number
+          project_id?: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["stage_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stages_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       visit_helpers: {
         Row: {
           user_id: string
@@ -1024,15 +1339,18 @@ export type Database = {
     Enums: {
       app_role: "admin" | "office" | "field"
       completion_status: "open" | "in_progress" | "on_hold" | "complete"
+      inspection_result: "scheduled" | "passed" | "failed"
       invoicing_status:
         | "not_invoiced"
         | "ready_to_invoice"
         | "partially_invoiced"
         | "fully_invoiced"
       opportunity_status: "new" | "quoted" | "approved" | "lost"
+      project_status: "upcoming" | "active" | "on_hold" | "complete"
       quote_state: "draft" | "sent" | "approved" | "rejected" | "revised"
       quote_status:
         "no_quote" | "quote_needed" | "quote_in_draft" | "quote_approved"
+      stage_status: "not_started" | "in_progress" | "complete" | "blocked"
       user_position: "owner" | "office" | "foreman" | "technician"
     }
     CompositeTypes: {
@@ -1163,6 +1481,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "office", "field"],
       completion_status: ["open", "in_progress", "on_hold", "complete"],
+      inspection_result: ["scheduled", "passed", "failed"],
       invoicing_status: [
         "not_invoiced",
         "ready_to_invoice",
@@ -1170,6 +1489,7 @@ export const Constants = {
         "fully_invoiced",
       ],
       opportunity_status: ["new", "quoted", "approved", "lost"],
+      project_status: ["upcoming", "active", "on_hold", "complete"],
       quote_state: ["draft", "sent", "approved", "rejected", "revised"],
       quote_status: [
         "no_quote",
@@ -1177,6 +1497,7 @@ export const Constants = {
         "quote_in_draft",
         "quote_approved",
       ],
+      stage_status: ["not_started", "in_progress", "complete", "blocked"],
       user_position: ["owner", "office", "foreman", "technician"],
     },
   },

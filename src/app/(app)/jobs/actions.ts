@@ -14,7 +14,7 @@ import {
   requiredText,
   type ActionState,
 } from "@/lib/forms";
-import { siteFields, siteProblem } from "@/lib/site-schema";
+import { parseCustomerSite, saveCustomerSite } from "@/lib/customer-site";
 import { createClient } from "@/lib/supabase/server";
 import { parseVisit, wantsVisit, type VisitInput } from "@/lib/visit-schema";
 
@@ -38,13 +38,6 @@ async function insertVisit(supabase: Supabase, serviceCallId: string, visit: Vis
 }
 
 const createSchema = z.object({
-  customer_mode: z.enum(["existing", "new"]),
-  customer_id: optionalId,
-  new_customer_name: optionalText,
-  new_customer_phone: optionalText,
-  new_customer_email: optionalEmail,
-  site_mode: z.enum(["existing", "new"]),
-  site_id: optionalId,
   issue_description: requiredText("Describe the issue."),
   details: optionalText,
   onsite_contact_name: optionalText,
@@ -66,16 +59,8 @@ export async function createServiceCall(_prev: ActionState, formData: FormData):
   const input = parsed.data;
 
   // Validate everything before writing anything.
-  if (input.customer_mode === "existing" && !input.customer_id) return { error: "Pick a customer." };
-  if (input.customer_mode === "new" && !input.new_customer_name) return { error: "Enter the new customer's name." };
-  if (input.customer_mode === "new" && input.site_mode === "existing") return { error: "Add the site for the new customer." };
-
-  const newSite = siteFields("site_").parse(data);
-  if (input.site_mode === "existing" && !input.site_id) return { error: "Pick a site." };
-  if (input.site_mode === "new") {
-    const problem = siteProblem(newSite);
-    if (problem) return { error: problem };
-  }
+  const choice = parseCustomerSite(data);
+  if ("error" in choice) return choice;
 
   let visit: VisitInput | null = null;
   if (wantsVisit(formData)) {
@@ -86,30 +71,9 @@ export async function createServiceCall(_prev: ActionState, formData: FormData):
 
   const supabase = await createClient();
 
-  let customerId = input.customer_id;
-  if (input.customer_mode === "new") {
-    const { data: customer, error } = await supabase
-      .from("customers")
-      .insert({ name: input.new_customer_name!, phone: input.new_customer_phone, email: input.new_customer_email })
-      .select("id")
-      .single();
-    if (error) return { error: "Couldn't save the new customer. Try again." };
-    customerId = customer.id;
-  }
-
-  let siteId = input.site_id;
-  if (input.site_mode === "new") {
-    const { data: site, error } = await supabase
-      .from("sites")
-      .insert({ ...newSite, address_line1: newSite.address_line1!, city: newSite.city!, customer_id: customerId! })
-      .select("id")
-      .single();
-    if (error) return { error: "Couldn't save the new site. Try again." };
-    siteId = site.id;
-  } else {
-    const { data: site } = await supabase.from("sites").select("customer_id").eq("id", siteId!).maybeSingle();
-    if (site?.customer_id !== customerId) return { error: "That site belongs to a different customer." };
-  }
+  const saved = await saveCustomerSite(supabase, choice);
+  if ("error" in saved) return saved;
+  const { customerId, siteId } = saved;
 
   const leadTechId = input.lead_tech_id ?? visit?.lead_tech_id ?? null;
   const { data: job, error: jobError } = await supabase

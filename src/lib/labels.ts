@@ -84,6 +84,32 @@ export const OPPORTUNITY_STATUS: Record<OpportunityStatus, StatusStyle> = {
   lost: { label: "Lost", className: red },
 };
 
+// Projects -------------------------------------------------------------------------------
+
+export type ProjectStatus = Enums["project_status"];
+export type StageStatus = Enums["stage_status"];
+export type InspectionResult = Enums["inspection_result"];
+
+export const PROJECT_STATUS: Record<ProjectStatus, StatusStyle> = {
+  upcoming: { label: "Upcoming", className: dark },
+  active: { label: "Active", className: blue },
+  on_hold: { label: "On Hold", className: amber },
+  complete: { label: "Complete", className: green },
+};
+
+export const STAGE_STATUS: Record<StageStatus, StatusStyle> = {
+  not_started: { label: "Not Started", className: gray },
+  in_progress: { label: "In Progress", className: blue },
+  complete: { label: "Complete", className: green },
+  blocked: { label: "Blocked", className: red },
+};
+
+export const INSPECTION_RESULT: Record<InspectionResult, StatusStyle> = {
+  scheduled: { label: "Scheduled", className: blue },
+  passed: { label: "Passed", className: green },
+  failed: { label: "Failed", className: red },
+};
+
 export const LEAD_SOURCES = [
   "Repeat customer",
   "Referral",

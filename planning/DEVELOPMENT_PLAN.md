@@ -1,6 +1,6 @@
 # OHI Electric — Work Order Management System: Development Plan
 
-## Status (updated 2026-12-05)
+## Status (updated 2026-12-07)
 - **Phase 0 — Foundation:** done. Sign-in by emailed 6-digit code (also a link), Users admin, role-based shell, RLS + pgTAP tests, CI.
 - **Phase 1 — Service calls in the field:** done, piloted on Vercel/Supabase.
   Customers/sites/contacts, opportunities + convert, service call page (on-site contact, status, Quote Needed, flag, visits),
@@ -25,6 +25,19 @@
   - Quote PDFs are generated on demand by a small built-in PDF writer (`src/lib/pdf/`), with no PDF library and nothing stored. Sent quotes can't change, so re-rendering gives the same document.
   - Rates may be negative, for discount lines.
   - Webhook/cron writes in 2b–2d have no user session, so they'll need a narrow, documented exception to the "admin client only for Auth" rule: `src/lib/qbo/` only, behind Next route handlers + Vercel Cron with `CRON_SECRET`.
+- **Phase 3 — Commercial projects:** started 2026-12-07, ahead of finishing QBO (2b–2d resume once the Intuit app is set up). Split into slices:
+  - **3a Projects** (built, needs Zach's click-through): projects list, project page (Project Info, Stages, Inspections, Daily Logs, Files), 6 stages created automatically, inspections, logs/photos/files on projects, Opportunity → Project convert, "My projects" on the field home, "Late stages" card on the Today board.
+  - **3b Change Orders + Finance** (staff only): CO list/summary/PDF upload, project financials, stage budgets, Costs table, budget-weighted %.
+  - **3c Calendar:** projects, visits and inspections on one week/month calendar.
+- **Decided while building 3a:**
+  - Project numbers are `YY-P-NNN` (26-P-001), resetting each year (confirmed by Zach).
+  - Field access to a project = its **foreman + a crew list** picked by the office. Crew see and update it like the foreman.
+  - GC contacts on a project are **picked from the GC's existing contacts** (add new ones on the GC's customer page).
+  - Project status: Upcoming / Active / On Hold / Complete. New projects start Active if the start date is today or earlier, otherwise Upcoming; after that the office sets it.
+  - The 6 stages are fixed (Temp Power and Lighting, Rough In, Above Ceiling, Finish, Final Inspection, Punch). Names and order can't change.
+  - Field users can change a stage's status, % and notes, but **not its dates** (enforced in the database). Complete sets 100%, Not Started clears %.
+  - % complete uses equal stage weights until stage budgets arrive in 3b.
+  - Daily logs and attachments belong to exactly one service call **or** one project. Project files live under `projects/<id>/` in the same `job-files` bucket.
 
 ## Context
 OHI Electric (commercial electrical subcontractor, Cincinnati/NKY) runs leads, service calls and GC projects out of an Excel tracker. Zach Bourgraf (owner) wrote `planning/OHI_Work_Order_System_Requirements.docx` asking for a no-frills system: opportunities → service calls or commercial projects, phone-first field updates, and QuickBooks invoicing for service calls. The repo is empty (no commits yet), so this is a greenfield build. This plan combines the requirements doc with the decisions made in the planning Q&A, which resolved several gaps and contradictions in the doc.
@@ -137,7 +150,6 @@ OHI Electric (commercial electrical subcontractor, Cincinnati/NKY) runs leads, s
 **Backlog (post-v1, explicitly out):** commercial billing to QBO, Finance Invoices/Labor Report sub-tabs, ICS calendar feed, SMS/push notifications, Excel import, auto-flag rules, QBO Estimates sync, plus everything in the doc's "Leave out" list (RFIs, submittals, purchasing, pay apps, forecasting, inventory, committed costs, margin reports, tags, departments).
 
 ## Open items (defaults assumed; confirm with Zach)
-- Project number format (default `26-P-001`)
 - Default visit length (default 2 h) and invoice terms (default: the QBO customer's terms, else Net 30)
 - Sending email domain + DNS access for SPF/DKIM
 - Quote PDF branding: logo, address, phone, license #, terms/fine print. Placeholders live in `src/lib/company.ts`; blank fields are left off the PDF.

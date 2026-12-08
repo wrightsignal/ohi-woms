@@ -1,6 +1,7 @@
 "use client";
 
 import { createDailyLog, recordAttachment, type QueueResult } from "@/app/(app)/jobs/log-actions";
+import { storagePrefix, type LogTarget } from "@/lib/log-target";
 import { createClient } from "@/lib/supabase/client";
 import { idbAll, idbDelete, idbPut } from "./idb";
 import { safeFileName } from "./files";
@@ -16,7 +17,7 @@ export type QueuedFile = { id: string; name: string; type: string; size: number;
 
 export type QueueItem = {
   id: string; // also the daily log id when there's a log
-  serviceCallId: string;
+  target: LogTarget;
   log: { body: string; logDate: string; saved: boolean } | null;
   files: QueuedFile[];
   createdAt: number;
@@ -28,6 +29,15 @@ export type QueueItem = {
 export type QueueItemSummary = Omit<QueueItem, "files"> & {
   files: { id: string; name: string; type: string; done: boolean }[];
 };
+
+/** Items saved on a phone before projects existed only knew their service call. */
+type LegacyQueueItem = Omit<QueueItem, "target"> & { serviceCallId: string };
+
+function upgrade(item: QueueItem | LegacyQueueItem): QueueItem {
+  if ("target" in item && item.target) return item;
+  const { serviceCallId, ...rest } = item as LegacyQueueItem;
+  return { ...rest, target: { kind: "service_call", id: serviceCallId } };
+}
 
 let items: QueueItem[] = [];
 let snapshot: QueueItemSummary[] = [];
@@ -57,7 +67,7 @@ export async function startQueue(refreshPage: () => void) {
   if (!loaded) {
     loaded = true;
     try {
-      items = await idbAll<QueueItem>();
+      items = (await idbAll<QueueItem | LegacyQueueItem>()).map(upgrade);
     } catch {
       items = [];
     }
@@ -112,7 +122,7 @@ async function sendItem(original: QueueItem): Promise<boolean> {
     if (item.log && !item.log.saved) {
       const result = await createDailyLog({
         id: item.id,
-        serviceCallId: item.serviceCallId,
+        target: item.target,
         body: item.log.body,
         logDate: item.log.logDate,
       });
@@ -124,7 +134,7 @@ async function sendItem(original: QueueItem): Promise<boolean> {
     const supabase = createClient();
     for (const file of item.files) {
       if (file.done) continue;
-      const path = `service-calls/${item.serviceCallId}/${file.id}-${safeFileName(file.name)}`;
+      const path = `${storagePrefix(item.target)}${file.id}-${safeFileName(file.name)}`;
       const { error } = await supabase.storage
         .from("job-files")
         .upload(path, file.blob, { contentType: file.type, upsert: false });
@@ -133,7 +143,7 @@ async function sendItem(original: QueueItem): Promise<boolean> {
 
       const result = await recordAttachment({
         id: file.id,
-        serviceCallId: item.serviceCallId,
+        target: item.target,
         dailyLogId: item.log ? item.id : null,
         path,
         fileName: file.name,
