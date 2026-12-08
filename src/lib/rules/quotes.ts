@@ -1,5 +1,5 @@
 import { linesSubtotal } from "./invoicing";
-import { toCents, type Cents } from "./money";
+import { sumCents, toCents, type Cents } from "./money";
 
 /** A quote's own status. (The job's Quote column is a separate, derived status.) */
 export type QuoteState = "draft" | "sent" | "approved" | "rejected" | "revised";
@@ -50,9 +50,13 @@ export function jobQuoteStatus(states: QuoteState[]): JobQuoteStatus {
   return "quote_needed"; // all deleted: someone started one, so it's still needed
 }
 
-/** The approved quote's subtotal, which invoices are measured against. Null if none. */
+/**
+ * Sum of a job's approved quotes (a job can have several, e.g. main scope plus add-ons).
+ * Invoices are measured against this. Null if none are approved.
+ */
 export function approvedQuoteTotal(quotes: { status: QuoteState; subtotal: Cents }[]): Cents | null {
-  return quotes.find((q) => q.status === "approved")?.subtotal ?? null;
+  const approved = quotes.filter((q) => q.status === "approved");
+  return approved.length ? sumCents(approved.map((q) => q.subtotal)) : null;
 }
 
 export type QuoteLineRow = { description: string; quantity: string; rate: string };

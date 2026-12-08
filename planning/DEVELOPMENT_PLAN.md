@@ -20,7 +20,7 @@
 - **Decided while building 2a:**
   - **Quote lines are free text** (description, qty, rate). No item catalog and no lookups. This replaces "quote lines pick from QBO items". For 2c: QBO needs an ItemRef on each invoice line, so every line maps to one default QBO service item (chosen once in admin settings) with the line's own description. Taxability gets decided then.
   - Emailing a quote is optional. A quote can be marked sent (handed over some other way) or approved/declined straight from draft.
-  - Only drafts can be edited. **Revise** copies a sent, approved or declined quote into a new draft (next Q number) and marks the original Revised. One approved quote per job (enforced in the database).
+  - Only drafts can be edited. **Revise** copies a sent, approved or declined quote into a new draft (next Q number) and marks the original Revised. A job can have several approved quotes (e.g. main scope plus add-ons); the job's Quotes card shows the approved total, which is what invoices get measured against (decided 2026-12-08, replacing "one approved quote per job"). Drafts and approved quotes can be deleted; sent, declined and revised ones are kept.
   - The job's Quote column follows its quotes automatically: any approved → Quote Approved; any draft/sent → Quote in Draft; only declined → No Quote; all deleted → Quote Needed.
   - Quote PDFs are generated on demand by a small built-in PDF writer (`src/lib/pdf/`), with no PDF library and nothing stored. Sent quotes can't change, so re-rendering gives the same document.
   - Rates may be negative, for discount lines.

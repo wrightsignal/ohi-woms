@@ -224,19 +224,22 @@ export function ReviseQuoteButton({ id }: { id: string }) {
   );
 }
 
-export function DeleteQuoteButton({ id }: { id: string }) {
+export function DeleteQuoteButton({ id, approved = false }: { id: string; approved?: boolean }) {
   const [state, formAction, pending] = useActionState(deleteQuote, empty);
   useActionResult(state, undefined, { toastErrors: true });
+  const question = approved
+    ? "Delete this approved quote? It comes off the job's approved total. This can't be undone."
+    : "Delete this draft quote?";
   return (
     <form
       action={formAction}
       onSubmit={(e) => {
-        if (!window.confirm("Delete this draft quote?")) e.preventDefault();
+        if (!window.confirm(question)) e.preventDefault();
       }}
     >
       <input type="hidden" name="id" value={id} />
       <Button type="submit" variant="ghost" className="text-destructive" disabled={pending}>
-        <Trash2 /> Delete draft
+        <Trash2 /> {approved ? "Delete quote" : "Delete draft"}
       </Button>
     </form>
   );

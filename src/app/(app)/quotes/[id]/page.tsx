@@ -142,9 +142,9 @@ export default async function QuotePage({ params }: PageProps<"/quotes/[id]">) {
               />
             )}
             {canReviseQuote(quote.status) && <ReviseQuoteButton id={quote.id} />}
-            {editable && (
+            {(editable || quote.status === "approved") && (
               <div className="ml-auto">
-                <DeleteQuoteButton id={quote.id} />
+                <DeleteQuoteButton id={quote.id} approved={quote.status === "approved"} />
               </div>
             )}
           </CardContent>

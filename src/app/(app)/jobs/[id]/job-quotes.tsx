@@ -6,6 +6,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { formatDate } from "@/lib/format";
 import { QUOTE_STATE } from "@/lib/labels";
 import { formatMoney } from "@/lib/rules/money";
+import { approvedQuoteTotal } from "@/lib/rules/quotes";
 import { createClient } from "@/lib/supabase/server";
 
 /** Staff-only list of a job's quotes. Field users never render this (and RLS would return nothing). */
@@ -16,6 +17,10 @@ export async function JobQuotes({ serviceCallId }: { serviceCallId: string }) {
     .select("id, quote_number, status, subtotal_cents, sent_at, approved_at, created_at")
     .eq("service_call_id", serviceCallId)
     .order("seq", { ascending: false });
+  const approved = quotes?.filter((q) => q.status === "approved") ?? [];
+  const approvedTotal = approvedQuoteTotal(
+    approved.map((q) => ({ status: q.status, subtotal: q.subtotal_cents })),
+  );
 
   return (
     <Card>
@@ -47,6 +52,14 @@ export async function JobQuotes({ serviceCallId }: { serviceCallId: string }) {
             <span className="tabular-nums">{formatMoney(q.subtotal_cents)}</span>
           </Link>
         ))}
+        {approvedTotal !== null && (
+          <div className="flex items-baseline justify-between gap-3 border-t pt-2 text-sm">
+            <span className="text-muted-foreground">
+              Approved total{approved.length > 1 && ` (${approved.length} quotes)`}
+            </span>
+            <span className="font-semibold tabular-nums">{formatMoney(approvedTotal)}</span>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
