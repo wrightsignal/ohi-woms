@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(36);
 
 -- Fixtures (as postgres, bypassing RLS). Everything rolls back at the end.
 truncate public.profiles cascade;
@@ -103,15 +103,23 @@ select lives_ok(
   'office can add a second quote to the job'
 );
 select matches((select quote_number from public.quotes where seq = 2), '-Q2$', 'the second quote is Q2');
-select throws_ok(
+select lives_ok(
   $$update public.quotes set status = 'approved' where seq = 2$$,
-  '23505', null,
-  'a job cannot have two approved quotes'
+  'a job can have more than one approved quote'
 );
 
 select lives_ok(
   $$select public.revise_quote((select id from public.quotes where seq = 1))$$,
   'office can revise an approved quote'
+);
+select is(
+  (select quote_status::text from public.service_calls where id = '00000000-0000-0000-0000-00000000e101'),
+  'quote_approved',
+  'with Q2 still approved, the job stays Quote Approved'
+);
+select lives_ok(
+  $$select public.revise_quote((select id from public.quotes where seq = 2))$$,
+  'office can revise the other approved quote too'
 );
 select is((select status::text from public.quotes where seq = 1), 'revised', 'the original is marked Revised');
 select is(
@@ -126,7 +134,29 @@ select is(
 );
 
 delete from public.quotes where seq = 1;
-select is((select count(*)::int from public.quotes where seq = 1), 1, 'only drafts can be deleted');
+select is((select count(*)::int from public.quotes where seq = 1), 1, 'revised quotes cannot be deleted');
+
+-- An approved quote can be deleted, lines and all, and the job status follows.
+do $$ begin perform public.save_quote('00000000-0000-0000-0000-00000000e101',
+  '[{"description":"Add-on lighting","quantity":1,"rate_cents":65000}]'); end $$;
+update public.quotes set status = 'approved' where seq = 5;
+select is(
+  (select quote_status::text from public.service_calls where id = '00000000-0000-0000-0000-00000000e101'),
+  'quote_approved',
+  'approving the add-on makes the job Quote Approved'
+);
+delete from public.quotes where seq = 5;
+select is((select count(*)::int from public.quotes where seq = 5), 0, 'office can delete an approved quote');
+select is(
+  (select count(*)::int from public.quote_lines l where not exists (select 1 from public.quotes q where q.id = l.quote_id)),
+  0,
+  'its lines go with it'
+);
+select is(
+  (select quote_status::text from public.service_calls where id = '00000000-0000-0000-0000-00000000e101'),
+  'quote_in_draft',
+  'with the approved quote gone, the job is back to Quote in Draft'
+);
 
 delete from public.quotes where status = 'draft';
 select is(

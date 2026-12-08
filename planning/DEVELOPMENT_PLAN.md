@@ -1,6 +1,6 @@
 # OHI Electric — Work Order Management System: Development Plan
 
-## Status (updated 2026-12-05)
+## Status (updated 2026-12-07)
 - **Phase 0 — Foundation:** done. Sign-in by emailed 6-digit code (also a link), Users admin, role-based shell, RLS + pgTAP tests, CI.
 - **Phase 1 — Service calls in the field:** done, piloted on Vercel/Supabase.
   Customers/sites/contacts, opportunities + convert, service call page (on-site contact, status, Quote Needed, flag, visits),
@@ -14,17 +14,37 @@
   - Email: Resend in production (needs the OHI sending domain); local development uses Supabase's Mailpit inbox.
 - **Phase 2 — Quotes & QBO invoicing:** split into slices because there's no QBO sandbox yet.
   - **2a Quotes** (built, needs local verification; see below): quote builder on a service call, PDF, optional email, approve/decline, revise.
-  - **2b QBO connect** (needs sandbox): Intuit OAuth (Admin), encrypted tokens + refresh, link/create QBO Customers.
+  - **2b QBO connect:** the OAuth connection is built (Admin › QuickBooks: connect, test, reconnect, disconnect; tokens encrypted in `qbo_connection`; auto-refresh). Scopes are accounting + openid email; no Payments scope. Still to do: link/create QBO Customers.
   - **2c Invoices** (needs sandbox): invoice builder prefilled from the approved quote, push to QBO, send via QBO or PDF email.
   - **2d Payments** (needs sandbox): webhooks + nightly CDC, balances, Outstanding (staff-only view), automatic Invoicing Status.
 - **Decided while building 2a:**
   - **Quote lines are free text** (description, qty, rate). No item catalog and no lookups. This replaces "quote lines pick from QBO items". For 2c: QBO needs an ItemRef on each invoice line, so every line maps to one default QBO service item (chosen once in admin settings) with the line's own description. Taxability gets decided then.
   - Emailing a quote is optional. A quote can be marked sent (handed over some other way) or approved/declined straight from draft.
-  - Only drafts can be edited. **Revise** copies a sent, approved or declined quote into a new draft (next Q number) and marks the original Revised. One approved quote per job (enforced in the database).
+  - Only drafts can be edited. **Revise** copies a sent, approved or declined quote into a new draft (next Q number) and marks the original Revised. A job can have several approved quotes (e.g. main scope plus add-ons); the job's Quotes card shows the approved total, which is what invoices get measured against (decided 2026-12-08, replacing "one approved quote per job"). Drafts and approved quotes can be deleted; sent, declined and revised ones are kept.
   - The job's Quote column follows its quotes automatically: any approved → Quote Approved; any draft/sent → Quote in Draft; only declined → No Quote; all deleted → Quote Needed.
   - Quote PDFs are generated on demand by a small built-in PDF writer (`src/lib/pdf/`), with no PDF library and nothing stored. Sent quotes can't change, so re-rendering gives the same document.
   - Rates may be negative, for discount lines.
   - Webhook/cron writes in 2b–2d have no user session, so they'll need a narrow, documented exception to the "admin client only for Auth" rule: `src/lib/qbo/` only, behind Next route handlers + Vercel Cron with `CRON_SECRET`.
+- **Phase 3 — Commercial projects:** started 2026-12-07, ahead of finishing QBO (2b–2d resume once the Intuit app is set up). Split into slices:
+  - **3a Projects** (built, needs Zach's click-through): projects list, project page (Project Info, Stages, Inspections, Daily Logs, Files), 6 stages created automatically, inspections, logs/photos/files on projects, Opportunity → Project convert, "My projects" on the field home, "Late stages" card on the Today board.
+  - **3b Change Orders + Finance** (built, staff only): CO list with summary boxes, a quote-style CO builder with PDF and optional email, a signed-copy file per CO, contract/billed/AR numbers, stage budgets and actuals, Costs table, Over/Under Billed, budget-weighted %, Open AR in the project header.
+  - **3c Calendar:** projects, visits and inspections on one week/month calendar.
+- **Decided while building 3a:**
+  - Project numbers are `YY-P-NNN` (26-P-001), resetting each year (confirmed by Zach).
+  - Field access to a project = its **foreman + a crew list** picked by the office. Crew see and update it like the foreman.
+  - GC contacts on a project are **picked from the GC's existing contacts** (add new ones on the GC's customer page).
+  - Project status: Upcoming / Active / On Hold / Complete. New projects start Active if the start date is today or earlier, otherwise Upcoming; after that the office sets it.
+  - The 6 stages are fixed (Temp Power and Lighting, Rough In, Above Ceiling, Finish, Final Inspection, Punch). Names and order can't change.
+  - Field users can change a stage's status, % and notes, but **not its dates** (enforced in the database). Complete sets 100%, Not Started clears %.
+  - % complete uses equal stage weights until stage budgets arrive in 3b.
+  - Daily logs and attachments belong to exactly one service call **or** one project. Project files live under `projects/<id>/` in the same `job-files` bucket.
+- **Decided while building 3b:**
+  - Contract, billed to date and Open AR are typed in by the office (commercial billing to QBO stays out of v1). Blank counts as $0.
+  - Change orders are numbered CO-001 per project. Each CO can carry one file (the signed CO), kept in a staff-only `change-order-files` bucket. Staff can delete any CO.
+  - **Change orders are built like quotes** (Zach): description, GC CO #, respond-by date, scope, free-text lines (qty × rate, negative rate for a deduct), notes. The CO amount is the total of its lines. It has a PDF and can optionally be emailed to the GC's contacts (project contacts listed first); emailing a draft marks it Sent. Approve / Reject work from Draft or Sent. Approved or rejected COs are locked; **"Back to draft"** reopens one for edits (no Revise copies, unlike quotes). Our cost and the signed copy stay office-only and never print.
+  - The Costs table's CO row: budget = sum of approved CO amounts; actual = one office-entered "actual cost on approved COs" number per project.
+  - % complete is budget-weighted once budgets are entered. It's computed in the database (`project_percent_complete`), so field users see the same % without being able to read any budget.
+  - Over/Under Billed = Billed to Date − (% complete × Revised Contract): shown as "Over billed" (green) or "Under billed" (red).
 
 ## Context
 OHI Electric (commercial electrical subcontractor, Cincinnati/NKY) runs leads, service calls and GC projects out of an Excel tracker. Zach Bourgraf (owner) wrote `planning/OHI_Work_Order_System_Requirements.docx` asking for a no-frills system: opportunities → service calls or commercial projects, phone-first field updates, and QuickBooks invoicing for service calls. The repo is empty (no commits yet), so this is a greenfield build. This plan combines the requirements doc with the decisions made in the planning Q&A, which resolved several gaps and contradictions in the doc.
@@ -137,7 +157,6 @@ OHI Electric (commercial electrical subcontractor, Cincinnati/NKY) runs leads, s
 **Backlog (post-v1, explicitly out):** commercial billing to QBO, Finance Invoices/Labor Report sub-tabs, ICS calendar feed, SMS/push notifications, Excel import, auto-flag rules, QBO Estimates sync, plus everything in the doc's "Leave out" list (RFIs, submittals, purchasing, pay apps, forecasting, inventory, committed costs, margin reports, tags, departments).
 
 ## Open items (defaults assumed; confirm with Zach)
-- Project number format (default `26-P-001`)
 - Default visit length (default 2 h) and invoice terms (default: the QBO customer's terms, else Net 30)
 - Sending email domain + DNS access for SPF/DKIM
 - Quote PDF branding: logo, address, phone, license #, terms/fine print. Placeholders live in `src/lib/company.ts`; blank fields are left off the PDF.

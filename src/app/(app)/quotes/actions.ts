@@ -89,9 +89,6 @@ export async function setQuoteStatus(_prev: ActionState, formData: FormData): Pr
   if (!canMoveQuote(quote.status, status)) return { error: "That quote has already moved on. Reload to see it." };
 
   const { data, error } = await supabase.from("quotes").update({ status }).eq("id", id).select("id");
-  if (error?.code === "23505") {
-    return { error: "This job already has an approved quote. Revise that one first if this replaces it." };
-  }
   if (error || !data?.length) return { error: "Couldn't update the quote. Try again." };
 
   refresh();
@@ -111,7 +108,7 @@ export async function reviseQuote(_prev: ActionState, formData: FormData): Promi
   redirect(`/quotes/${newId}?revised=1`);
 }
 
-/** Delete a draft. (Anything that has gone out is kept.) */
+/** Delete a draft or approved quote. (Sent, declined and revised quotes are kept.) */
 export async function deleteQuote(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireRole(...STAFF);
   const id = z.uuid().safeParse(formData.get("id"));
@@ -122,9 +119,9 @@ export async function deleteQuote(_prev: ActionState, formData: FormData): Promi
     .from("quotes")
     .delete()
     .eq("id", id.data)
-    .eq("status", "draft")
+    .in("status", ["draft", "approved"])
     .select("service_call_id");
-  if (error || !data?.length) return { error: "Only drafts can be deleted." };
+  if (error || !data?.length) return { error: "Only draft or approved quotes can be deleted." };
 
   redirect(`/jobs/${data[0].service_call_id}`);
 }

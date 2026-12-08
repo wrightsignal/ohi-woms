@@ -244,7 +244,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
       )}
 
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-        <JobActivity serviceCallId={job.id} user={user} />
+        <JobActivity target={{ kind: "service_call", id: job.id }} user={user} />
       </Suspense>
     </div>
   );

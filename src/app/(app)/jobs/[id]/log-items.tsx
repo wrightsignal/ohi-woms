@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useActionResult } from "@/components/forms/form-kit";
 import { useUploadQueue } from "@/components/upload-queue/use-queue";
 import type { ActionState } from "@/lib/forms";
+import { sameTarget, type LogTarget } from "@/lib/log-target";
 import { discard } from "@/lib/upload-queue/queue";
 import { deleteAttachment, deleteDailyLog } from "../log-actions";
 
 /** Logs and files from this phone that haven't reached the server yet. */
-export function PendingUploads({ serviceCallId }: { serviceCallId: string }) {
-  const queue = useUploadQueue().filter((i) => i.serviceCallId === serviceCallId);
+export function PendingUploads({ target }: { target: LogTarget }) {
+  const queue = useUploadQueue().filter((i) => sameTarget(i.target, target));
   if (queue.length === 0) return null;
 
   return (

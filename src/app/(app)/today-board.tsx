@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flag } from "lucide-react";
+import { Flag, TriangleAlert } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatTime, ohiLocalToIso, ohiToday } from "@/lib/format";
 import { formatMoney } from "@/lib/rules/money";
@@ -63,7 +63,7 @@ export async function TodayBoard() {
   const end = new Date(new Date(start).getTime() + 86_400_000).toISOString();
   const cols = "id, job_number, site_label, issue_description, flag_reason, lead_tech_name";
 
-  const [visits, flagged, ready, quote, unassigned, sentQuotes] = await Promise.all([
+  const [visits, flagged, ready, quote, unassigned, sentQuotes, lateStages] = await Promise.all([
     supabase
       .from("visits")
       .select("id, starts_at, ends_at, lead:profiles!visits_lead_tech_id_fkey(full_name), service_call_id")
@@ -85,6 +85,15 @@ export async function TodayBoard() {
       .select("id, quote_number, subtotal_cents, sent_at, service_call:service_calls(issue_description)", { count: "exact" })
       .eq("status", "sent")
       .order("sent_at")
+      .limit(LIMIT),
+    // Past their finish date and not complete, on projects still open.
+    supabase
+      .from("stages")
+      .select("id, name, finish_date, project:projects!inner(id, project_number, name, status)", { count: "exact" })
+      .lt("finish_date", ohiToday())
+      .neq("status", "complete")
+      .neq("project.status", "complete")
+      .order("finish_date")
       .limit(LIMIT),
   ]);
 
@@ -155,6 +164,31 @@ export async function TodayBoard() {
             <span className="shrink-0 text-xs text-muted-foreground">
               {formatMoney(q.subtotal_cents)} · sent {formatDate(q.sent_at)}
             </span>
+          </Link>
+        ))}
+      </BoardCard>
+
+      <BoardCard
+        title={
+          <span className="inline-flex items-center gap-1.5">
+            <TriangleAlert className="size-4 text-red-600" /> Late stages
+          </span>
+        }
+        count={lateStages.count ?? 0}
+        href="/projects"
+        empty="Every project stage is on schedule."
+      >
+        {(lateStages.data ?? []).map((s) => (
+          <Link
+            key={s.id}
+            href={`/projects/${s.project.id}#stages`}
+            className="flex items-baseline gap-2 py-1.5 text-sm hover:bg-accent/50"
+          >
+            <span className="w-20 shrink-0 font-medium">{s.project.project_number}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {s.name} <span className="text-muted-foreground">· {s.project.name}</span>
+            </span>
+            <span className="shrink-0 text-xs text-red-600">due {formatDate(s.finish_date)}</span>
           </Link>
         ))}
       </BoardCard>

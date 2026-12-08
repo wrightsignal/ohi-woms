@@ -74,6 +74,16 @@ describe("approvedQuoteTotal", () => {
       ]),
     ).toBe(100_000);
   });
+  it("adds up every approved quote, skipping the rest", () => {
+    expect(
+      approvedQuoteTotal([
+        { status: "approved", subtotal: 100_000 },
+        { status: "approved", subtotal: 22_750 },
+        { status: "rejected", subtotal: 50_000 },
+        { status: "draft", subtotal: 10_000 },
+      ]),
+    ).toBe(122_750);
+  });
   it("is null with nothing approved", () => {
     expect(approvedQuoteTotal([{ status: "sent", subtotal: 100_000 }])).toBeNull();
   });

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
 
@@ -9,6 +10,9 @@ import type { Database } from "@/lib/database.types";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // supabase-js reads the clock (token expiry) right after this. Without io(),
+  // Next's runtime prerender flags that as "Date.now() while prerendering".
+  await io();
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
