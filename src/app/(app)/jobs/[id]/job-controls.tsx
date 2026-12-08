@@ -188,7 +188,7 @@ export function EditJobForm({ job, people }: { job: JobForEdit; people: PersonOp
           ))}
         </NativeSelect>
       </Field>
-      <Field label="Quote" htmlFor="quote_status">
+      <Field label="Quote" htmlFor="quote_status" hint="Updates itself as quotes are made and approved.">
         <NativeSelect id="quote_status" name="quote_status" defaultValue={job.quote_status}>
           {Object.entries(QUOTE_STATUS).map(([v, s]) => (
             <option key={v} value={v}>

@@ -1,11 +1,22 @@
 import "server-only";
 
+export type EmailAttachment = {
+  filename: string;
+  content: Uint8Array;
+  contentType: string;
+};
+
 export type Email = {
   to: { email: string; name?: string }[];
   subject: string;
   text: string;
   html: string;
+  /** Where replies go, e.g. the office person who sent a quote. */
+  replyTo?: string;
+  attachments?: EmailAttachment[];
 };
+
+const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 
 /**
  * Sends an email. Production uses Resend (RESEND_API_KEY + EMAIL_FROM).
@@ -28,6 +39,13 @@ export async function sendEmail(email: Email): Promise<boolean> {
           subject: email.subject,
           text: email.text,
           html: email.html,
+          // JSON.stringify leaves out undefined fields.
+          reply_to: email.replyTo,
+          attachments: email.attachments?.map((a) => ({
+            filename: a.filename,
+            content: base64(a.content),
+            content_type: a.contentType,
+          })),
         }),
       });
       if (!res.ok) console.error("Resend rejected email", res.status, await res.text());
@@ -44,6 +62,12 @@ export async function sendEmail(email: Email): Promise<boolean> {
           Subject: email.subject,
           Text: email.text,
           HTML: email.html,
+          ReplyTo: email.replyTo ? [{ Email: email.replyTo }] : undefined,
+          Attachments: email.attachments?.map((a) => ({
+            Filename: a.filename,
+            Content: base64(a.content),
+            ContentType: a.contentType,
+          })),
         }),
       });
       if (!res.ok) console.error("Mailpit rejected email", res.status);

@@ -420,6 +420,172 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_lines: {
+        Row: {
+          amount_cents: number | null
+          created_at: string
+          description: string
+          id: string
+          position: number
+          quantity: number
+          quote_id: string
+          rate_cents: number
+        }
+        Insert: {
+          amount_cents?: never
+          created_at?: string
+          description: string
+          id?: string
+          position: number
+          quantity: number
+          quote_id: string
+          rate_cents: number
+        }
+        Update: {
+          amount_cents?: never
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          quantity?: number
+          quote_id?: string
+          rate_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_lines_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_sends: {
+        Row: {
+          id: string
+          quote_id: string
+          recipients: Json
+          sent_at: string
+          sent_by: string
+          subject: string | null
+        }
+        Insert: {
+          id?: string
+          quote_id: string
+          recipients: Json
+          sent_at?: string
+          sent_by?: string
+          subject?: string | null
+        }
+        Update: {
+          id?: string
+          quote_id?: string
+          recipients?: Json
+          sent_at?: string
+          sent_by?: string
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_sends_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_sends_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          quote_number: string
+          revises_quote_id: string | null
+          scope: string | null
+          sent_at: string | null
+          seq: number
+          service_call_id: string
+          status: Database["public"]["Enums"]["quote_state"]
+          subtotal_cents: number
+          updated_at: string
+          valid_until: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          quote_number?: string
+          revises_quote_id?: string | null
+          scope?: string | null
+          sent_at?: string | null
+          seq?: number
+          service_call_id: string
+          status?: Database["public"]["Enums"]["quote_state"]
+          subtotal_cents?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          quote_number?: string
+          revises_quote_id?: string | null
+          scope?: string | null
+          sent_at?: string | null
+          seq?: number
+          service_call_id?: string
+          status?: Database["public"]["Enums"]["quote_state"]
+          subtotal_cents?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_revises_quote_id_fkey"
+            columns: ["revises_quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_service_call_id_fkey"
+            columns: ["service_call_id"]
+            isOneToOne: false
+            referencedRelation: "service_call_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_service_call_id_fkey"
+            columns: ["service_call_id"]
+            isOneToOne: false
+            referencedRelation: "service_calls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_views: {
         Row: {
           config: Json
@@ -770,7 +936,18 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      revise_quote: { Args: { p_quote_id: string }; Returns: string }
+      save_quote: {
+        Args: {
+          p_lines: Json
+          p_notes?: string
+          p_quote_id?: string
+          p_scope?: string
+          p_service_call_id: string
+          p_valid_until?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "office" | "field"
@@ -786,6 +963,7 @@ export type Database = {
         | "quote_needed"
         | "quote_in_draft"
         | "quote_approved"
+      quote_state: "draft" | "sent" | "approved" | "rejected" | "revised"
       user_position: "owner" | "office" | "foreman" | "technician"
     }
     CompositeTypes: {
@@ -932,6 +1110,7 @@ export const Constants = {
         "quote_in_draft",
         "quote_approved",
       ],
+      quote_state: ["draft", "sent", "approved", "rejected", "revised"],
       user_position: ["owner", "office", "foreman", "technician"],
     },
   },

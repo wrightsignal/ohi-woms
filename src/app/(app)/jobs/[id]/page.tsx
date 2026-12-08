@@ -14,6 +14,7 @@ import { COMPLETION_STATUS, INVOICING_STATUS, QUOTE_STATUS } from "@/lib/labels"
 import { getPeopleOptions } from "@/lib/lookups";
 import { createClient } from "@/lib/supabase/server";
 import { JobActivity } from "./job-activity";
+import { JobQuotes } from "./job-quotes";
 import {
   EditJobForm,
   FieldNotesForm,
@@ -234,6 +235,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
           })}
         </CardContent>
       </Card>
+
+      {/* Money: office only. */}
+      {staff && (
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <JobQuotes serviceCallId={job.id} />
+        </Suspense>
+      )}
 
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
         <JobActivity serviceCallId={job.id} user={user} />
