@@ -23,6 +23,14 @@ export type ChangeOrderSummary = {
 const isOpen = (status: ChangeOrderStatus) => status === "draft" || status === "sent";
 
 /**
+ * Lines and wording can change while the CO is a draft or sent (the GC hasn't answered).
+ * Approved or rejected ones are locked; "Back to draft" reopens them.
+ */
+export function canEditChangeOrder(status: ChangeOrderStatus): boolean {
+  return isOpen(status);
+}
+
+/**
  * The summary boxes on the Change Orders tab. Rejected change orders stay in
  * the list but count toward nothing.
  *

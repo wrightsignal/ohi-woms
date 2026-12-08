@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeChangeOrders, type ChangeOrderForSummary } from "./change-orders";
+import { canEditChangeOrder, summarizeChangeOrders, type ChangeOrderForSummary } from "./change-orders";
 
 const today = "2026-12-02";
 
@@ -41,5 +41,14 @@ describe("summarizeChangeOrders", () => {
       revisedContract: 500_000,
       overdueCount: 0,
     });
+  });
+});
+
+describe("canEditChangeOrder", () => {
+  it("allows edits until the GC answers", () => {
+    expect(canEditChangeOrder("draft")).toBe(true);
+    expect(canEditChangeOrder("sent")).toBe(true);
+    expect(canEditChangeOrder("approved")).toBe(false);
+    expect(canEditChangeOrder("rejected")).toBe(false);
   });
 });

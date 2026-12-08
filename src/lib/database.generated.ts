@@ -110,6 +110,173 @@ export type Database = {
           },
         ]
       }
+      change_order_lines: {
+        Row: {
+          amount_cents: number | null
+          change_order_id: string
+          created_at: string
+          description: string
+          id: string
+          position: number
+          quantity: number
+          rate_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: never
+          change_order_id: string
+          created_at?: string
+          description: string
+          id?: string
+          position: number
+          quantity: number
+          rate_cents: number
+        }
+        Update: {
+          amount_cents?: never
+          change_order_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          quantity?: number
+          rate_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_order_lines_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: false
+            referencedRelation: "change_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      change_order_sends: {
+        Row: {
+          change_order_id: string
+          id: string
+          recipients: NonNullable<Json>
+          sent_at: string
+          sent_by: string
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          change_order_id: string
+          id?: string
+          recipients: NonNullable<Json>
+          sent_at?: string
+          sent_by?: string
+          subject?: string | null
+        }
+        Update: {
+          change_order_id?: string
+          id?: string
+          recipients?: NonNullable<Json>
+          sent_at?: string
+          sent_by?: string
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_order_sends_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: false
+            referencedRelation: "change_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_order_sends_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      change_orders: {
+        Row: {
+          amount_cents: number
+          approved_at: string | null
+          co_number: string
+          cost_cents: number | null
+          created_at: string
+          created_by: string | null
+          description: string
+          due_date: string | null
+          file_name: string | null
+          file_path: string | null
+          gc_co_number: string | null
+          id: string
+          notes: string | null
+          project_id: string
+          scope: string | null
+          sent_at: string | null
+          seq: number
+          status: Database["public"]["Enums"]["change_order_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          approved_at?: string | null
+          co_number?: string
+          cost_cents?: number | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          gc_co_number?: string | null
+          id?: string
+          notes?: string | null
+          project_id: string
+          scope?: string | null
+          sent_at?: string | null
+          seq?: number
+          status?: Database["public"]["Enums"]["change_order_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          approved_at?: string | null
+          co_number?: string
+          cost_cents?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          gc_co_number?: string | null
+          id?: string
+          notes?: string | null
+          project_id?: string
+          scope?: string | null
+          sent_at?: string | null
+          seq?: number
+          status?: Database["public"]["Enums"]["change_order_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_orders_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contacts: {
         Row: {
           created_at: string
@@ -577,6 +744,42 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_financials: {
+        Row: {
+          billed_to_date_cents: number
+          co_actual_cost_cents: number
+          open_ar_cents: number
+          original_contract_cents: number
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billed_to_date_cents?: number
+          co_actual_cost_cents?: number
+          open_ar_cents?: number
+          original_contract_cents?: number
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          billed_to_date_cents?: number
+          co_actual_cost_cents?: number
+          open_ar_cents?: number
+          original_contract_cents?: number
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_financials_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -1125,6 +1328,36 @@ export type Database = {
           },
         ]
       }
+      stage_budgets: {
+        Row: {
+          actual_cents: number
+          budget_cents: number
+          stage_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_cents?: number
+          budget_cents?: number
+          stage_id: string
+          updated_at?: string
+        }
+        Update: {
+          actual_cents?: number
+          budget_cents?: number
+          stage_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stage_budgets_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: true
+            referencedRelation: "stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stages: {
         Row: {
           finish_date: string | null
@@ -1323,7 +1556,27 @@ export type Database = {
       }
     }
     Functions: {
+      project_percent_complete: {
+        Args: { p_project_ids: string[] }
+        Returns: {
+          percent: number
+          project_id: string
+        }[]
+      }
       revise_quote: { Args: { p_quote_id: string }; Returns: string }
+      save_change_order: {
+        Args: {
+          p_change_order_id?: string
+          p_description: string
+          p_due_date?: string
+          p_gc_co_number?: string
+          p_lines: Json
+          p_notes?: string
+          p_project_id: string
+          p_scope?: string
+        }
+        Returns: string
+      }
       save_quote: {
         Args: {
           p_lines: Json
@@ -1338,6 +1591,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "office" | "field"
+      change_order_status: "draft" | "sent" | "approved" | "rejected"
       completion_status: "open" | "in_progress" | "on_hold" | "complete"
       inspection_result: "scheduled" | "passed" | "failed"
       invoicing_status:
@@ -1480,6 +1734,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "office", "field"],
+      change_order_status: ["draft", "sent", "approved", "rejected"],
       completion_status: ["open", "in_progress", "on_hold", "complete"],
       inspection_result: ["scheduled", "passed", "failed"],
       invoicing_status: [

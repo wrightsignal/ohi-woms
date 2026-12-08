@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { formatDate, ohiToday } from "@/lib/format";
 import { PROJECT_STATUS, type ProjectStatus } from "@/lib/labels";
-import { projectProgress } from "@/lib/rules/project-progress";
+import { getProjectPercents } from "@/lib/project-percent";
+import { isStageLate } from "@/lib/rules/project-progress";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -45,12 +46,14 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   if (error) throw new Error("Couldn't load projects.");
 
   const today = ohiToday();
+  const percents = await getProjectPercents(data.map((p) => p.id));
   const projects = data.map((p) => ({
     ...p,
-    progress: projectProgress(
-      p.stages.map((s) => ({ status: s.status, percentComplete: s.percent_complete, finishDate: s.finish_date })),
-      today,
-    ),
+    progress: {
+      // Budget-weighted, from the database.
+      percent: percents.get(p.id) ?? 0,
+      lateStages: p.stages.filter((s) => isStageLate({ status: s.status, finishDate: s.finish_date }, today)).length,
+    },
   }));
 
   return (

@@ -27,7 +27,7 @@
   - Webhook/cron writes in 2b–2d have no user session, so they'll need a narrow, documented exception to the "admin client only for Auth" rule: `src/lib/qbo/` only, behind Next route handlers + Vercel Cron with `CRON_SECRET`.
 - **Phase 3 — Commercial projects:** started 2026-12-07, ahead of finishing QBO (2b–2d resume once the Intuit app is set up). Split into slices:
   - **3a Projects** (built, needs Zach's click-through): projects list, project page (Project Info, Stages, Inspections, Daily Logs, Files), 6 stages created automatically, inspections, logs/photos/files on projects, Opportunity → Project convert, "My projects" on the field home, "Late stages" card on the Today board.
-  - **3b Change Orders + Finance** (staff only): CO list/summary/PDF upload, project financials, stage budgets, Costs table, budget-weighted %.
+  - **3b Change Orders + Finance** (built, staff only): CO list with summary boxes, a quote-style CO builder with PDF and optional email, a signed-copy file per CO, contract/billed/AR numbers, stage budgets and actuals, Costs table, Over/Under Billed, budget-weighted %, Open AR in the project header.
   - **3c Calendar:** projects, visits and inspections on one week/month calendar.
 - **Decided while building 3a:**
   - Project numbers are `YY-P-NNN` (26-P-001), resetting each year (confirmed by Zach).
@@ -38,6 +38,13 @@
   - Field users can change a stage's status, % and notes, but **not its dates** (enforced in the database). Complete sets 100%, Not Started clears %.
   - % complete uses equal stage weights until stage budgets arrive in 3b.
   - Daily logs and attachments belong to exactly one service call **or** one project. Project files live under `projects/<id>/` in the same `job-files` bucket.
+- **Decided while building 3b:**
+  - Contract, billed to date and Open AR are typed in by the office (commercial billing to QBO stays out of v1). Blank counts as $0.
+  - Change orders are numbered CO-001 per project. Each CO can carry one file (the signed CO), kept in a staff-only `change-order-files` bucket. Staff can delete any CO.
+  - **Change orders are built like quotes** (Zach): description, GC CO #, respond-by date, scope, free-text lines (qty × rate, negative rate for a deduct), notes. The CO amount is the total of its lines. It has a PDF and can optionally be emailed to the GC's contacts (project contacts listed first); emailing a draft marks it Sent. Approve / Reject work from Draft or Sent. Approved or rejected COs are locked; **"Back to draft"** reopens one for edits (no Revise copies, unlike quotes). Our cost and the signed copy stay office-only and never print.
+  - The Costs table's CO row: budget = sum of approved CO amounts; actual = one office-entered "actual cost on approved COs" number per project.
+  - % complete is budget-weighted once budgets are entered. It's computed in the database (`project_percent_complete`), so field users see the same % without being able to read any budget.
+  - Over/Under Billed = Billed to Date − (% complete × Revised Contract): shown as "Over billed" (green) or "Under billed" (red).
 
 ## Context
 OHI Electric (commercial electrical subcontractor, Cincinnati/NKY) runs leads, service calls and GC projects out of an Excel tracker. Zach Bourgraf (owner) wrote `planning/OHI_Work_Order_System_Requirements.docx` asking for a no-frills system: opportunities → service calls or commercial projects, phone-first field updates, and QuickBooks invoicing for service calls. The repo is empty (no commits yet), so this is a greenfield build. This plan combines the requirements doc with the decisions made in the planning Q&A, which resolved several gaps and contradictions in the doc.

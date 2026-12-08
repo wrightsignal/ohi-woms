@@ -69,22 +69,6 @@ export function isStageLate(
   return stage.status !== "complete" && stage.finishDate !== null && stage.finishDate < today;
 }
 
-/**
- * What the projects list and header show: % complete (0-100, rounded) and how many
- * stages are late. Budgets are optional: with none, every stage counts equally.
- */
-export function projectProgress(
-  stages: { status: StageStatus; percentComplete: number | null; finishDate: string | null; budget?: Cents }[],
-  today: string,
-): { percent: number; lateStages: number } {
-  return {
-    percent: Math.round(
-      projectPercentComplete(stages.map((s) => ({ ...s, budget: s.budget ?? 0 }))) * 100,
-    ),
-    lateStages: stages.filter((s) => isStageLate(s, today)).length,
-  };
-}
-
 export type CostRow = {
   label: string;
   budget: Cents;

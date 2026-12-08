@@ -12,9 +12,12 @@ import { getCurrentUser, isStaff } from "@/lib/auth";
 import { formatAddress, formatDate, formatDayLong, formatTime, isoToOhiLocal, ohiToday, telHref } from "@/lib/format";
 import { INSPECTION_RESULT, PROJECT_STATUS, STAGE_STATUS } from "@/lib/labels";
 import { getPeopleOptions } from "@/lib/lookups";
-import { isStageLate, projectProgress } from "@/lib/rules/project-progress";
+import { getProjectPercents } from "@/lib/project-percent";
+import { formatMoney } from "@/lib/rules/money";
+import { isStageLate } from "@/lib/rules/project-progress";
 import { createClient } from "@/lib/supabase/server";
 import { JobActivity } from "../../jobs/[id]/job-activity";
+import { ProjectFinance } from "./project-finance";
 import {
   DeleteInspectionButton,
   EditProjectForm,
@@ -66,10 +69,24 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   if (!project || !project.customer || !project.site) notFound();
 
   const today = ohiToday();
-  const progress = projectProgress(
-    project.stages.map((s) => ({ status: s.status, percentComplete: s.percent_complete, finishDate: s.finish_date })),
-    today,
-  );
+  const [percents, openAr] = await Promise.all([
+    getProjectPercents([project.id]),
+    staff
+      ? supabase
+          .from("project_financials")
+          .select("open_ar_cents")
+          .eq("project_id", project.id)
+          .maybeSingle()
+          .then(({ data }) => data?.open_ar_cents ?? 0)
+      : null,
+  ]);
+  const progress = {
+    percent: percents.get(project.id) ?? 0,
+    lateStages: project.stages.filter((s) => isStageLate({ status: s.status, finishDate: s.finish_date }, today)).length,
+  };
+  const sections = staff
+    ? [...SECTIONS.slice(0, 4), { id: "change-orders", label: "Change Orders" }, { id: "finance", label: "Finance" }, SECTIONS[4]]
+    : SECTIONS;
   const address = formatAddress(project.site);
   const crew = project.project_crew.map((c) => c.profiles?.full_name).filter(Boolean);
   const contacts = project.project_contacts.flatMap((c) => (c.contacts ? [c.contacts] : []));
@@ -93,7 +110,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     <div className="mx-auto flex max-w-5xl gap-6">
       {/* Left menu (desktop). On phones the sections just stack. */}
       <nav className="sticky top-4 hidden h-fit w-40 shrink-0 flex-col gap-1 text-sm lg:flex">
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <a key={s.id} href={`#${s.id}`} className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
             {s.label}
           </a>
@@ -134,6 +151,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               <div className="h-full bg-blue-700" style={{ width: `${progress.percent}%` }} />
             </div>
             <span className="text-sm font-medium tabular-nums">{progress.percent}% complete</span>
+            {openAr !== null && (
+              <span className="ml-auto text-sm text-muted-foreground">
+                Open AR <span className="font-medium text-foreground tabular-nums">{formatMoney(openAr)}</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -361,6 +383,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             })}
           </CardContent>
         </Card>
+
+        {/* Money: office only. */}
+        {staff && (
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <ProjectFinance projectId={project.id} />
+          </Suspense>
+        )}
 
         <div id="files" className="scroll-mt-4">
           <Suspense fallback={<Skeleton className="h-32 w-full" />}>

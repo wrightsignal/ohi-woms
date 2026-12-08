@@ -110,6 +110,15 @@ export const INSPECTION_RESULT: Record<InspectionResult, StatusStyle> = {
   failed: { label: "Failed", className: red },
 };
 
+export type ChangeOrderStatus = Enums["change_order_status"];
+
+export const CHANGE_ORDER_STATUS: Record<ChangeOrderStatus, StatusStyle> = {
+  draft: { label: "Draft", className: brown },
+  sent: { label: "Sent", className: blue },
+  approved: { label: "Approved", className: green },
+  rejected: { label: "Rejected", className: red },
+};
+
 export const LEAD_SOURCES = [
   "Repeat customer",
   "Referral",

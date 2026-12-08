@@ -5,7 +5,8 @@ import { StatusBadge } from "@/components/status-badge";
 import type { CurrentUser } from "@/lib/auth";
 import { formatAddress, formatDayLong, formatTime, ohiLocalToIso, ohiToday, telHref, toOhiDateString } from "@/lib/format";
 import { COMPLETION_STATUS, PROJECT_STATUS, type CompletionStatus } from "@/lib/labels";
-import { projectProgress } from "@/lib/rules/project-progress";
+import { getProjectPercents } from "@/lib/project-percent";
+import { isStageLate } from "@/lib/rules/project-progress";
 import { createClient } from "@/lib/supabase/server";
 
 const UPCOMING_DAYS = 14;
@@ -110,6 +111,8 @@ export async function MyJobs({ user }: { user: CurrentUser }) {
   const scheduledJobIds = new Set(mine.map((v) => v.service_call?.id));
   const unscheduled = (openJobs ?? []).filter((j) => !scheduledJobIds.has(j.id)).map(toSummary).filter((j) => j !== null);
 
+  const percents = await getProjectPercents((projects ?? []).map((p) => p.id));
+
   const visitCard = (v: (typeof mine)[number], when: string) => {
     const job = v.service_call ? toSummary(v.service_call) : null;
     return job ? <JobCard key={v.id} job={job} when={when} /> : null;
@@ -145,10 +148,11 @@ export async function MyJobs({ user }: { user: CurrentUser }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {(projects ?? []).map((p) => {
-              const progress = projectProgress(
-                p.stages.map((s) => ({ status: s.status, percentComplete: s.percent_complete, finishDate: s.finish_date })),
-                today,
-              );
+              const progress = {
+                percent: percents.get(p.id) ?? 0,
+                lateStages: p.stages.filter((s) => isStageLate({ status: s.status, finishDate: s.finish_date }, today))
+                  .length,
+              };
               return (
                 <Link key={p.id} href={`/projects/${p.id}`} className="flex flex-col gap-1 rounded-lg border p-3 active:bg-accent">
                   <div className="flex items-center gap-2 text-sm">

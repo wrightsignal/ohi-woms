@@ -4,35 +4,9 @@ import {
   isStageLate,
   overUnderBilled,
   projectPercentComplete,
-  projectProgress,
   stageFraction,
   type StageForProgress,
 } from "./project-progress";
-
-describe("projectProgress", () => {
-  const stage = (status: StageForProgress["status"], percentComplete: number | null, finishDate: string | null) => ({
-    status,
-    percentComplete,
-    finishDate,
-  });
-
-  it("weights stages equally without budgets and counts late ones", () => {
-    const result = projectProgress(
-      [
-        stage("complete", null, "2026-01-01"), // done, so never late
-        stage("in_progress", 50, "2026-01-10"), // late
-        stage("not_started", null, "2026-03-01"),
-        stage("not_started", null, null),
-      ],
-      "2026-02-01",
-    );
-    expect(result).toEqual({ percent: 38, lateStages: 1 }); // (1 + 0.5) / 4 = 37.5%
-  });
-
-  it("is 0% with nothing started", () => {
-    expect(projectProgress([stage("not_started", null, null)], "2026-02-01")).toEqual({ percent: 0, lateStages: 0 });
-  });
-});
 
 describe("stageFraction", () => {
   it("uses status, and the PM's % for stages under way", () => {

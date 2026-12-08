@@ -19,6 +19,15 @@ export type QuotePdfData = {
   lines: { description: string; quantity: number; rate: Cents; amount: Cents }[];
   subtotal: Cents;
   preparedBy: string | null;
+  /** Change orders reuse this layout. Defaults are the quote's wording. */
+  kind?: "quote" | "change_order";
+  /** Extra rows in the header block, e.g. the GC's CO number. */
+  extraRows?: [string, string | null][];
+};
+
+const WORDING = {
+  quote: { title: "QUOTE", number: "Quote", job: "Job", date: "Valid until", taxNote: true, terms: true },
+  change_order: { title: "CHANGE ORDER", number: "Change order", job: "Project", date: "Respond by", taxNote: false, terms: false },
 };
 
 const MARGIN = 48;
@@ -34,8 +43,9 @@ const DESC_WIDTH = COL_QTY - 50 - MARGIN;
 
 const quantityFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 
-/** The quote as a PDF file. */
+/** The quote (or change order) as a PDF file. */
 export function renderQuotePdf(q: QuotePdfData): Uint8Array {
+  const w = WORDING[q.kind ?? "quote"];
   const pdf = new PdfDocument();
   let y = MARGIN;
 
@@ -63,7 +73,7 @@ export function renderQuotePdf(q: QuotePdfData): Uint8Array {
 
   // Header: company on the left, quote details on the right ---------------------------
   pdf.text(MARGIN, y, COMPANY.name, { size: 20, bold: true });
-  pdf.textRight(RIGHT, y, q.isDraft ? "DRAFT QUOTE" : "QUOTE", { size: 20, bold: true, gray: q.isDraft ? 0.55 : 0 });
+  pdf.textRight(RIGHT, y, q.isDraft ? `DRAFT ${w.title}` : w.title, { size: 20, bold: true, gray: q.isDraft ? 0.55 : 0 });
   y += 28;
 
   const companyLines = [
@@ -73,10 +83,11 @@ export function renderQuotePdf(q: QuotePdfData): Uint8Array {
     COMPANY.license && `License ${COMPANY.license}`,
   ].filter((l): l is string => Boolean(l));
   const quoteLines: [string, string][] = [
-    ["Quote", q.quoteNumber],
+    [w.number, q.quoteNumber],
     ["Date", formatDate(q.date)],
-    ["Valid until", formatDate(q.validUntil)],
-    ["Job", q.jobNumber],
+    [w.date, formatDate(q.validUntil)],
+    [w.job, q.jobNumber],
+    ...(q.extraRows ?? []),
   ].filter(([, v]) => v) as [string, string][];
 
   const headerTop = y;
@@ -164,7 +175,9 @@ export function renderQuotePdf(q: QuotePdfData): Uint8Array {
   pdf.textRight(RIGHT - 6 - Math.max(90, textWidth(totalText, 12, true) + 16), y, "Total", { size: 12, bold: true });
   pdf.textRight(RIGHT - 6, y, totalText, { size: 12, bold: true });
   y += 18;
-  pdf.textRight(RIGHT - 6, y, "Sales tax, if applicable, is added at invoicing.", { size: 8, gray: 0.4 });
+  if (w.taxNote) {
+    pdf.textRight(RIGHT - 6, y, "Sales tax, if applicable, is added at invoicing.", { size: 8, gray: 0.4 });
+  }
   y += 24;
 
   // Notes, terms, acceptance -------------------------------------------------------------
@@ -174,7 +187,7 @@ export function renderQuotePdf(q: QuotePdfData): Uint8Array {
     y += 12;
   }
 
-  if (COMPANY.quoteTerms.length > 0) {
+  if (w.terms && COMPANY.quoteTerms.length > 0) {
     heading("Terms");
     for (const term of COMPANY.quoteTerms) paragraph(`•  ${term}`, RIGHT - MARGIN, { gray: 0.25 });
     y += 12;
@@ -197,5 +210,5 @@ export function renderQuotePdf(q: QuotePdfData): Uint8Array {
     pdf.textRight(RIGHT, PAGE_HEIGHT - 36, `Page ${page + 1} of ${pages}`, { size: 8, gray: 0.5 }, page);
   }
 
-  return pdf.toBytes({ title: `${COMPANY.name} quote ${q.quoteNumber}`, author: COMPANY.name });
+  return pdf.toBytes({ title: `${COMPANY.name} ${w.number.toLowerCase()} ${q.quoteNumber}`, author: COMPANY.name });
 }
