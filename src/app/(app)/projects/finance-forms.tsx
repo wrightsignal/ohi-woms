@@ -55,11 +55,11 @@ export function CostsForm({
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="project_id" value={projectId} />
       <div className="grid grid-cols-[1fr_7rem_7rem] items-center gap-x-3 gap-y-2 text-sm">
-        <span />
+        <span className="text-xs font-medium text-muted-foreground">Stage</span>
         <span className="text-xs font-medium text-muted-foreground">Starting budget</span>
         <span className="text-xs font-medium text-muted-foreground">Actual</span>
         {stages.map((s) => (
-          <StageCostRow key={s.id} label={s.name} budgetName={`budget_${s.id}`} actualName={`actual_${s.id}`} budget={s.budget_cents} actual={s.actual_cents} />
+          <StageCostRow key={s.id} id={s.id} name={s.name} budget={s.budget_cents} actual={s.actual_cents} />
         ))}
         <span>Approved Change Orders</span>
         <span className="text-xs text-muted-foreground">From approved COs</span>
@@ -72,24 +72,13 @@ export function CostsForm({
   );
 }
 
-function StageCostRow({
-  label,
-  budgetName,
-  actualName,
-  budget,
-  actual,
-}: {
-  label: string;
-  budgetName: string;
-  actualName: string;
-  budget: number;
-  actual: number;
-}) {
+/** One stage: its name (renamable here too), budget and actual. */
+function StageCostRow({ id, name, budget, actual }: { id: string; name: string; budget: number; actual: number }) {
   return (
     <>
-      <span>{label}</span>
-      <Input name={budgetName} inputMode="decimal" aria-label={`${label} budget`} defaultValue={dollars(budget)} />
-      <Input name={actualName} inputMode="decimal" aria-label={`${label} actual`} defaultValue={dollars(actual)} />
+      <Input name={`name_${id}`} aria-label="Stage name" defaultValue={name} required maxLength={100} />
+      <Input name={`budget_${id}`} inputMode="decimal" aria-label={`${name} budget`} defaultValue={dollars(budget)} />
+      <Input name={`actual_${id}`} inputMode="decimal" aria-label={`${name} actual`} defaultValue={dollars(actual)} />
     </>
   );
 }

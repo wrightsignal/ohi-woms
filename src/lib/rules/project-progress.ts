@@ -1,5 +1,6 @@
 import { sumCents, type Cents } from "./money";
 
+/** The stages every new project starts with. The office can rename, add and remove them after. */
 export const STAGE_NAMES = [
   "Temp Power and Lighting",
   "Rough In",

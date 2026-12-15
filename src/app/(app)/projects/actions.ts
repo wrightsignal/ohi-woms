@@ -170,8 +170,14 @@ export async function setProjectContacts(_prev: ActionState, formData: FormData)
 
 // Stages ---------------------------------------------------------------------------------
 
+const stageName = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim() : ""),
+  z.string().min(1, "Name the stage.").max(100, "Keep the stage name under 100 characters."),
+);
+
 const stageSchema = z.object({
   id: z.uuid(),
+  name: stageName.optional(),
   status: z.enum(["not_started", "in_progress", "complete", "blocked"]),
   percent_complete: z.preprocess(
     (v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : null),
@@ -182,19 +188,19 @@ const stageSchema = z.object({
   finish_date: optionalDate,
 });
 
-/** Anyone on the project updates status, % and notes; only the office moves dates. */
+/** Anyone on the project updates status, % and notes; only the office renames and moves dates. */
 export async function updateStage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   const parsed = stageSchema.safeParse(formObject(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { id, start_date, finish_date, ...changes } = parsed.data;
+  const { id, name, start_date, finish_date, ...changes } = parsed.data;
 
   const row = {
     ...changes,
     // Complete means 100%, Not Started means 0: keep the number in step.
     percent_complete:
       changes.status === "complete" ? 100 : changes.status === "not_started" ? null : changes.percent_complete,
-    ...(isStaff(user.role) ? { start_date, finish_date } : {}),
+    ...(isStaff(user.role) ? { start_date, finish_date, ...(name ? { name } : {}) } : {}),
   };
   if (isStaff(user.role)) {
     const datesError = datesProblem(start_date, finish_date);
@@ -207,6 +213,51 @@ export async function updateStage(_prev: ActionState, formData: FormData): Promi
 
   refresh();
   return { ok: true, message: "Stage saved." };
+}
+
+const addStageSchema = z.object({
+  project_id: z.uuid(),
+  name: stageName,
+  start_date: optionalDate,
+  finish_date: optionalDate,
+});
+
+/** Office: add a stage after the last one. */
+export async function addStage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole(...STAFF);
+  const parsed = addStageSchema.safeParse(formObject(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+  const datesError = datesProblem(d.start_date, d.finish_date);
+  if (datesError) return { error: datesError.replace("end", "finish") };
+
+  const supabase = await createClient();
+  const { data: last } = await supabase
+    .from("stages")
+    .select("position")
+    .eq("project_id", d.project_id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("stages").insert({ ...d, position: (last?.position ?? 0) + 1 });
+  if (error) return { error: "Couldn't add the stage. Try again." };
+
+  refresh();
+  return { ok: true, message: "Stage added." };
+}
+
+/** Office: remove a stage. Its budget goes with it; inspections tied to it stay, unlinked. */
+export async function deleteStage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole(...STAFF);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: RELOAD };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("stages").delete().eq("id", id.data).select("id");
+  if (error || !data?.length) return { error: "Couldn't remove the stage. Try again." };
+
+  refresh();
+  return { ok: true, message: "Stage removed." };
 }
 
 // Inspections ----------------------------------------------------------------------------

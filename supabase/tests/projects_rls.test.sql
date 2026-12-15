@@ -1,9 +1,9 @@
--- Projects: numbering, the 6 stages, and who can see and change what.
+-- Projects: numbering, stages, and who can see and change what.
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(35);
 
 -- Fixtures (as postgres, bypassing RLS). Everything rolls back at the end.
 truncate public.profiles cascade;
@@ -62,11 +62,21 @@ select lives_ok(
     where project_id = '00000000-0000-0000-0000-00000000e201' and position = 1$$,
   'office can set stage dates'
 );
-select throws_ok(
-  $$update public.stages set name = 'Something else'
+select lives_ok(
+  $$update public.stages set name = 'Temp Power'
     where project_id = '00000000-0000-0000-0000-00000000e201' and position = 1$$,
-  '42501', null,
-  'stage names are fixed'
+  'office can rename a stage'
+);
+select lives_ok(
+  $$insert into public.stages (project_id, position, name)
+    values ('00000000-0000-0000-0000-00000000e201', 7, 'Low Voltage')$$,
+  'office can add a stage'
+);
+select throws_ok(
+  $$insert into public.stages (project_id, position, name)
+    values ('00000000-0000-0000-0000-00000000e201', 8, '  ')$$,
+  '23514', null,
+  'a stage needs a name'
 );
 select throws_ok(
   $$update public.projects set project_number = '99-P-999'
@@ -79,7 +89,7 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
 
 select is((select count(*)::int from public.projects), 1, 'the foreman sees his project');
-select is((select count(*)::int from public.stages), 6, 'and its stages');
+select is((select count(*)::int from public.stages), 7, 'and its stages, including added ones');
 select is(
   (select count(*)::int from public.customers) + (select count(*)::int from public.sites),
   2,
@@ -107,7 +117,20 @@ select throws_ok(
     where project_id = '00000000-0000-0000-0000-00000000e201' and position = 2$$,
   '42501', null,
   'the foreman cannot move stage dates'
+);select throws_ok(
+  $$update public.stages set name = 'Mine now'
+    where project_id = '00000000-0000-0000-0000-00000000e201' and position = 2$$,
+  '42501', null,
+  'or rename stages'
 );
+select throws_ok(
+  $$insert into public.stages (project_id, position, name)
+    values ('00000000-0000-0000-0000-00000000e201', 9, 'Extra')$$,
+  '42501', null,
+  'or add them'
+);
+delete from public.stages where project_id = '00000000-0000-0000-0000-00000000e201' and position = 7;
+select is((select count(*)::int from public.stages), 7, 'or remove them');
 
 update public.projects set name = 'Renamed by field' where id = '00000000-0000-0000-0000-00000000e201';
 select is(
@@ -175,6 +198,18 @@ select throws_ok(
     values ('Field-made project', '00000000-0000-0000-0000-00000000c201', '00000000-0000-0000-0000-00000000d201')$$,
   '42501', null,
   'field users cannot create projects'
+);
+
+-- Office removes a stage the project doesn't need.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
+select lives_ok(
+  $$delete from public.stages where project_id = '00000000-0000-0000-0000-00000000e201' and position = 7$$,
+  'office can remove a stage'
+);
+select is(
+  (select count(*)::int from public.stages where project_id = '00000000-0000-0000-0000-00000000e201'),
+  6,
+  'and it''s gone'
 );
 
 reset role;

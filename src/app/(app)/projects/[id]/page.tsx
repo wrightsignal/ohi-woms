@@ -19,6 +19,8 @@ import { createClient } from "@/lib/supabase/server";
 import { JobActivity } from "../../jobs/[id]/job-activity";
 import { ProjectFinance } from "./project-finance";
 import {
+  AddStageForm,
+  DeleteStageButton,
   DeleteInspectionButton,
   EditProjectForm,
   InspectionForm,
@@ -286,13 +288,29 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         <Card id="stages" className="scroll-mt-4">
           <CardHeader>
             <CardTitle>Stages</CardTitle>
+            {staff && (
+              <CardAction>
+                <SheetForm
+                  title="Add stage"
+                  description="It goes after the last stage."
+                  trigger={
+                    <Button size="sm" variant="outline">
+                      <Plus /> Add stage
+                    </Button>
+                  }
+                >
+                  <AddStageForm projectId={project.id} />
+                </SheetForm>
+              </CardAction>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col divide-y">
-            {project.stages.map((stage) => {
+            {project.stages.length === 0 && <p className="text-sm text-muted-foreground">No stages.</p>}
+            {project.stages.map((stage, index) => {
               const late = isStageLate({ status: stage.status, finishDate: stage.finish_date }, today);
               return (
                 <div key={stage.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="mt-0.5 w-5 text-sm text-muted-foreground tabular-nums">{stage.position}</span>
+                  <span className="mt-0.5 w-5 text-sm text-muted-foreground tabular-nums">{index + 1}</span>
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{stage.name}</span>
@@ -309,9 +327,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                     </p>
                     {stage.notes && <p className="mt-1 whitespace-pre-line">{stage.notes}</p>}
                   </div>
-                  <SheetForm title={stage.name} trigger={<Button variant="ghost" size="sm">Update</Button>}>
-                    <StageForm stage={stage} canEditDates={staff} />
-                  </SheetForm>
+                  <div className="flex shrink-0 items-center">
+                    <SheetForm title={stage.name} trigger={<Button variant="ghost" size="sm">Update</Button>}>
+                      <StageForm stage={stage} canEditDates={staff} />
+                    </SheetForm>
+                    {staff && <DeleteStageButton id={stage.id} name={stage.name} />}
+                  </div>
                 </div>
               );
             })}

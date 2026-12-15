@@ -13,6 +13,7 @@ import { buildCostsTable, overUnderBilled, projectPercentComplete } from "@/lib/
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { CostsForm, FinancialsForm } from "../finance-forms";
+import { AddStageForm } from "../project-forms";
 
 function Box({ label, value, tone }: { label: string; value: string; tone?: "red" | "green" }) {
   return (
@@ -183,9 +184,22 @@ export async function ProjectFinance({ projectId }: { projectId: string }) {
           <div>
             <div className="mb-2 flex items-center justify-between">
               <p className="text-sm font-medium">Costs</p>
-              <SheetForm title="Budgets and actual costs" trigger={<Button variant="ghost" size="sm">Edit costs</Button>}>
-                <CostsForm projectId={projectId} stages={stageCosts} coActualCents={coActual} />
-              </SheetForm>
+              <div className="flex items-center">
+                <SheetForm
+                  title="Add stage"
+                  description="It goes after the last stage. Set its budget in Edit costs."
+                  trigger={
+                    <Button variant="ghost" size="sm">
+                      <Plus /> Add stage
+                    </Button>
+                  }
+                >
+                  <AddStageForm projectId={projectId} />
+                </SheetForm>
+                <SheetForm title="Stages, budgets and actual costs" trigger={<Button variant="ghost" size="sm">Edit costs</Button>}>
+                  <CostsForm projectId={projectId} stages={stageCosts} coActualCents={coActual} />
+                </SheetForm>
+              </div>
             </div>
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground">

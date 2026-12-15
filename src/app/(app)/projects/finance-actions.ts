@@ -40,7 +40,7 @@ export async function saveFinancials(_prev: ActionState, formData: FormData): Pr
   return { ok: true, message: "Saved." };
 }
 
-/** The Costs table: a budget and actual for each stage, plus actual cost on approved COs. */
+/** The Costs table: each stage's name, budget and actual, plus actual cost on approved COs. */
 export async function saveCosts(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireRole(...STAFF);
   const projectId = z.uuid().safeParse(formData.get("project_id"));
@@ -48,10 +48,18 @@ export async function saveCosts(_prev: ActionState, formData: FormData): Promise
 
   const supabase = await createClient();
   const { data: stages } = await supabase.from("stages").select("id, name").eq("project_id", projectId.data);
-  if (!stages || stages.length === 0) return { error: RELOAD };
+  if (!stages) return { error: RELOAD };
 
   const rows = [];
+  const renames: { id: string; name: string }[] = [];
   for (const stage of stages) {
+    const rawName = formData.get(`name_${stage.id}`);
+    if (typeof rawName === "string") {
+      const name = rawName.trim();
+      if (!name) return { error: "Every stage needs a name." };
+      if (name.length > 100) return { error: "Keep stage names under 100 characters." };
+      if (name !== stage.name) renames.push({ id: stage.id, name });
+    }
     const budget = moneyOrZero.safeParse(formData.get(`budget_${stage.id}`) ?? "");
     const actual = moneyOrZero.safeParse(formData.get(`actual_${stage.id}`) ?? "");
     if (!budget.success || !actual.success) {
@@ -69,6 +77,10 @@ export async function saveCosts(_prev: ActionState, formData: FormData): Promise
       .upsert({ project_id: projectId.data, co_actual_cost_cents: coActual.data }),
   ]);
   if (budgets.error || financials.error) return { error: "Couldn't save the costs." };
+  for (const r of renames) {
+    const { error } = await supabase.from("stages").update({ name: r.name }).eq("id", r.id);
+    if (error) return { error: "Couldn't rename the stages." };
+  }
   refresh();
   return { ok: true, message: "Costs saved." };
 }

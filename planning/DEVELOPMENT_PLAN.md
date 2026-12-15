@@ -31,10 +31,10 @@
   - **3c Calendar:** projects, visits and inspections on one week/month calendar.
 - **Decided while building 3a:**
   - Project numbers are `YY-P-NNN` (26-P-001), resetting each year (confirmed by Zach).
-  - Field access to a project = its **foreman + a crew list** picked by the office. Crew see and update it like the foreman.
+  - Field access to a project = its **foreman + a crew list** picked by the office. Crew see and update it like the foreman. **Any active user** can be picked as foreman, PM or crew, whatever their position or access level (Zach, 2026-12-09).
   - GC contacts on a project are **picked from the GC's existing contacts** (add new ones on the GC's customer page).
   - Project status: Upcoming / Active / On Hold / Complete. New projects start Active if the start date is today or earlier, otherwise Upcoming; after that the office sets it.
-  - The 6 stages are fixed (Temp Power and Lighting, Rough In, Above Ceiling, Finish, Final Inspection, Punch). Names and order can't change.
+  - Every new project starts with the usual 6 stages (Temp Power and Lighting, Rough In, Above Ceiling, Finish, Final Inspection, Punch). **The office can rename them** (in Stages or in Finance → Edit costs), **add more** (added after the last) and **remove** ones a project doesn't need (Zach, 2026-12-09). Removing a stage drops its budget; inspections tied to it stay, unlinked.
   - Field users can change a stage's status, % and notes, but **not its dates** (enforced in the database). Complete sets 100%, Not Started clears %.
   - % complete uses equal stage weights until stage budgets arrive in 3b.
   - Daily logs and attachments belong to exactly one service call **or** one project. Project files live under `projects/<id>/` in the same `job-files` bucket.

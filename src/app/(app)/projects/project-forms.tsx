@@ -20,8 +20,10 @@ import {
 import type { CustomerOption, PersonOption } from "@/lib/lookups";
 import { CustomerSiteFields, type CustomerSiteDefaults } from "../jobs/customer-site-fields";
 import {
+  addStage,
   createProject,
   deleteInspection,
+  deleteStage,
   saveInspection,
   setProjectContacts,
   updateProject,
@@ -46,8 +48,7 @@ export type ProjectFieldValues = {
 /** Name, size, dates, permit, foreman, PM and crew. Shared by new and edit. */
 function ProjectFields({ people, values = {} }: { people: PersonOption[]; values?: ProjectFieldValues }) {
   const [foremanId, setForemanId] = useState(values.foreman_id ?? "");
-  const fieldPeople = people.filter((p) => p.field);
-  const officePeople = people.filter((p) => !p.field);
+  // Anyone with an active login can run, manage or work a project, whatever their position.
 
   return (
     <div className="grid gap-3 sm:grid-cols-3">
@@ -79,7 +80,7 @@ function ProjectFields({ people, values = {} }: { people: PersonOption[]; values
       <Field label="Foreman" htmlFor="foreman_id">
         <NativeSelect id="foreman_id" name="foreman_id" value={foremanId} onChange={(e) => setForemanId(e.target.value)}>
           <option value="">Not assigned yet</option>
-          {fieldPeople.map((p) => (
+          {people.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name} ({p.detail})
             </option>
@@ -89,9 +90,9 @@ function ProjectFields({ people, values = {} }: { people: PersonOption[]; values
       <Field label="PM" htmlFor="pm_id">
         <NativeSelect id="pm_id" name="pm_id" defaultValue={values.pm_id ?? ""}>
           <option value="">None</option>
-          {officePeople.map((p) => (
+          {people.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {p.name} ({p.detail})
             </option>
           ))}
         </NativeSelect>
@@ -99,9 +100,9 @@ function ProjectFields({ people, values = {} }: { people: PersonOption[]; values
       <div />
       <fieldset className="flex flex-col gap-1.5 sm:col-span-3">
         <legend className="mb-1.5 text-sm font-medium">Crew</legend>
-        <p className="mb-1 text-xs text-muted-foreground">Field people who also see this project on their phone.</p>
+        <p className="mb-1 text-xs text-muted-foreground">People who also see and work this project on their phone.</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
-          {fieldPeople
+          {people
             .filter((p) => p.id !== foremanId)
             .map((p) => (
               <label key={p.id} className="flex items-center gap-2 text-sm">
@@ -253,6 +254,7 @@ export function StageForm({
 }: {
   stage: {
     id: string;
+    name: string;
     status: StageStatus;
     percent_complete: number | null;
     notes: string | null;
@@ -270,6 +272,11 @@ export function StageForm({
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={stage.id} />
+      {canEditDates && (
+        <Field label="Stage name" htmlFor="stage_name">
+          <Input id="stage_name" name="name" defaultValue={stage.name} required maxLength={100} />
+        </Field>
+      )}
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="mb-1.5 text-sm font-medium">Status</legend>
         {(Object.keys(STAGE_STATUS) as StageStatus[]).map((value) => (
@@ -320,6 +327,50 @@ export function StageForm({
       </Field>
       <FormError state={state} />
       <SubmitButton pending={pending}>Save stage</SubmitButton>
+    </form>
+  );
+}
+
+/** Office: add a stage after the last one. */
+export function AddStageForm({ projectId }: { projectId: string }) {
+  const close = useCloseSheet();
+  const [state, formAction, pending] = useActionState(addStage, empty);
+  useActionResult(state, close);
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="project_id" value={projectId} />
+      <Field label="Stage name" htmlFor="new_stage_name">
+        <Input id="new_stage_name" name="name" required maxLength={100} placeholder="e.g. Low Voltage" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Start" htmlFor="new_stage_start">
+          <Input id="new_stage_start" name="start_date" type="date" />
+        </Field>
+        <Field label="Finish" htmlFor="new_stage_finish">
+          <Input id="new_stage_finish" name="finish_date" type="date" />
+        </Field>
+      </div>
+      <FormError state={state} />
+      <SubmitButton pending={pending}>Add stage</SubmitButton>
+    </form>
+  );
+}
+
+/** Office: remove a stage the project doesn't need. */
+export function DeleteStageButton({ id, name }: { id: string; name: string }) {
+  const [state, formAction, pending] = useActionState(deleteStage, empty);
+  useActionResult(state, undefined, { toastErrors: true });
+  return (
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        if (!window.confirm(`Remove the "${name}" stage? Its budget and actual cost go with it.`)) e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="ghost" size="icon" aria-label={`Remove ${name}`} className="text-destructive" disabled={pending}>
+        <Trash2 />
+      </Button>
     </form>
   );
 }
